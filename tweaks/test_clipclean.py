@@ -1,0 +1,69 @@
+"""Tests for tweaks/clipclean. Run: python3 -I tweaks/test_clipclean.py
+
+The link and redirect cases need the ClearURLs rules (clipclean --update-rules).
+"""
+
+import importlib.machinery
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent / "clipclean"
+loader = importlib.machinery.SourceFileLoader("clipclean", str(SCRIPT))
+spec = importlib.util.spec_from_loader("clipclean", loader)
+cc = importlib.util.module_from_spec(spec)
+loader.exec_module(cc)
+
+CASES = [
+    # whitespace
+    ("  hello world \n\n", "hello world"),
+    ("line one   \nline two\t", "line one\nline two"),
+    # new lines
+    ("a\r\nb\rc d", "a\nb\nc\nd"),
+    # invisible characters
+    ("in​vis﻿ible­", "invisible"),
+    ("no break thin", "no break thin"),
+    ("family \U0001f468‍\U0001f469‍\U0001f467 stays", "family \U0001f468‍\U0001f469‍\U0001f467 stays"),
+    # quotes
+    ("“Hi,” she said. It’s ‘fine’.", "\"Hi,\" she said. It's 'fine'."),
+    # lists
+    ("• one\n  ◦ two\n▪\tthree\n* four\n– five", "- one\n  - two\n- three\n- four\n- five"),
+    ("5 * 3 = 15", "5 * 3 = 15"),
+    ("well – that dash stays", "well – that dash stays"),
+    # mailto
+    ("mailto:jane@example.com", "jane@example.com"),
+    ("Write to mailto:jane@example.com.", "Write to jane@example.com."),
+    ("mailto:jane@example.com?subject=Hi", "mailto:jane@example.com?subject=Hi"),
+    # tracking parameters
+    ("https://example.com/page?utm_source=x&utm_medium=y&id=7", "https://example.com/page?id=7"),
+    ("https://example.com/?fbclid=abc", "https://example.com/"),
+    ("https://example.com/page?id=7&gclid=abc#section", "https://example.com/page?id=7#section"),
+    ("See https://example.com/a?utm_campaign=z.", "See https://example.com/a."),
+    ("(https://example.com/a?utm_source=x)", "(https://example.com/a)"),
+    ("https://en.wikipedia.org/wiki/Foo_(bar)?utm_source=x", "https://en.wikipedia.org/wiki/Foo_(bar)"),
+    ("https://example.com/search?q=a%20b&utm_source=x", "https://example.com/search?q=a%20b"),
+    # redirect unwrapping
+    ("https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fp%3Futm_source%3Dx&sa=D", "https://example.com/p"),
+    # referral marketing kept (affiliate tags)
+    ("https://www.amazon.com/dp/B000123?tag=myblog-20", "https://www.amazon.com/dp/B000123?tag=myblog-20"),
+    # plain text untouched
+    ("nothing to do here", "nothing to do here"),
+]
+
+failed = 0
+for given, want in CASES:
+    got = cc.clean_text(given)
+    if got != want:
+        failed += 1
+        print(f"FAIL\n  given: {given!r}\n  want:  {want!r}\n  got:   {got!r}")
+
+# As Klipper runs it: text as one shell-quoted argument, output on stdout.
+tricky = "it's $HOME `id` \"q\" https://x.com/a?utm_source=1"
+out = subprocess.run([sys.executable, str(SCRIPT), tricky], capture_output=True, text=True, check=True).stdout
+if out != "it's $HOME `id` \"q\" https://x.com/a":
+    failed += 1
+    print(f"FAIL subprocess: {out!r}")
+
+print(f"{len(CASES) + 1 - failed} passed, {failed} failed; {len(cc.providers())} providers loaded")
+sys.exit(1 if failed else 0)

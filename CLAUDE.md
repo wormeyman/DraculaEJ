@@ -77,6 +77,19 @@ Dracula PRO; its license forbids adapting it.
   `toshy_app_icon_rainbow.svg` (Toshy is GPL-3.0) with `ColorScheme-Text`.
   Apps that send a file path or pixmap (Handy, Bitwarden) can't be recolored.
 
+- **Opt-in tweaks (`tweaks/`, added 2026-12-15).** Klipper actions live in
+  `~/.config/plasmashellrc` (`[General] Number of Actions`, `[Action_N]`,
+  `[Action_N/Command_0]`; `Output=1` replaces the clipboard entry), not
+  `klipperrc`, and load only when plasmashell starts. Klipper shell-quotes `%s`
+  (`KMacroExpander::expandMacrosShellQuote`). Its "Trim whitespace" setting only
+  trims text passed to actions, never the clipboard. Global shortcuts are set
+  live with `busctl --user call org.kde.kglobalaccel /kglobalaccel
+  org.kde.KGlobalAccel setForeignShortcutKeys 'asa(ai)' ...` (Qt key codes:
+  Meta 0x10000000, Alt 0x08000000, Shift 0x02000000); kglobalaccel saves
+  `kglobalshortcutsrc` itself a moment later. `action i <code>` tells who owns a
+  key. KWin offers `ext_data_control_v1`, so `wl-paste --watch` would also work
+  for a background cleaner later.
+
 - **Button order lives in the user's `kwinrc`.** `~/.config/kwinrc`
   `[org.kde.kdecoration2]` `ButtonsOnLeft`/`ButtonsOnRight` beat kdedefaults,
   so a global theme can't change them once set. Write them with
@@ -148,6 +161,8 @@ Dracula PRO; its license forbids adapting it.
 | `tools/lighten.py FG BG TARGET` | Lightens a color, same hue, to a contrast ratio |
 | `tools/measure_buttons.py SHOT X Y W H` | Size and center color of each button in a screenshot |
 | `tools/list-corner.js` | KWin script: lists windows covering the top-left corner |
+| `tweaks/apply.py` | Opt-in extras, run by `install.sh --tweaks` (tiling keys, Klipper Clean text) |
+| `tweaks/clipclean` | Clipboard text cleaner used by the Klipper action; tests in `tweaks/test_clipclean.py` |
 | `tools/screenshot-demo/` | Invisible demo session for README screenshots (steps in its README) |
 
 ## Demo-session findings (screenshots)

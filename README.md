@@ -57,6 +57,7 @@ Install Klassy first if you want the crisp buttons (`paru --sync klassy`), then:
 ```sh
 ./install.sh          # copy the files only
 ./install.sh --apply  # copy, then switch to it
+./install.sh --tweaks # opt-in extras: tiling keys, Klipper Clean text
 ./uninstall.sh        # remove the files (switch to another theme first)
 ```
 
@@ -105,6 +106,34 @@ two tray fixes:
 - **A white Toshy icon.** [Toshy](https://github.com/RedBearAK/toshy)'s tray icon
   is a rainbow tile. `icons/Tela-dracula/panel/toshy_app_icon_rainbow.svg` is
   Toshy's own command symbol without the tile, in the theme's text color.
+
+### Opt-in tweaks (`--tweaks`)
+
+These aren't part of the theme. They change keyboard shortcuts and add a small
+clipboard tool, so `--apply` never runs them. `./install.sh --tweaks` runs
+`tweaks/apply.py`, which is safe to run again. Run it inside your Plasma
+session.
+
+- **Tiling on Meta+Alt+arrows.** KDE's Quick Tile left, right, top and bottom
+  also get Meta+Alt+arrows. With [Toshy](https://github.com/RedBearAK/toshy) on
+  a Mac keyboard, that is Ctrl+Opt+arrows, the same keys as Rectangle on macOS.
+  KDE's own Meta+arrows stay. KWin's "Switch to Window Left/Right/Up/Down" gives
+  up Meta+Alt+arrows to make room. If any other action already uses one of
+  these keys, the script skips that key and says so.
+- **Klipper "Clean text".** Copy something, press Meta+Shift+V (Ctrl+Shift+V
+  under Toshy), and pick "Clean text". The clipboard entry is replaced by a
+  plain-text copy with tracking parameters removed from links (using the
+  [ClearURLs](https://github.com/ClearURLs/Rules) rules), redirect links
+  unwrapped, invisible characters removed, curly quotes straightened, bullets
+  turned into `- `, `mailto:` dropped from bare addresses, and whitespace
+  trimmed. Affiliate tags such as Amazon's `tag=` are kept. The script is
+  `tweaks/clipclean`, installed to `~/.local/bin/clipclean`. A systemd user
+  timer, `clipclean-rules.timer`, downloads fresh rules each month. Adding the
+  action restarts plasmashell once, because Klipper only reads its actions at
+  startup.
+
+Tests: `python3 -I tweaks/test_clipclean.py` (the link cases need the rules,
+from `clipclean --update-rules`).
 
 ### Launcher icon
 

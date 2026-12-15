@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Clean copied text, in the spirit of Pure Paste on macOS.
+
+Made for a Klipper (KDE clipboard) action: Klipper passes the clipboard text
+as the first argument (its %s, already shell-quoted) and replaces the
+clipboard entry with what this prints. With no argument it reads stdin.
+
+What it does, in order:
+  1. New lines: CRLF, CR and Unicode line/paragraph separators become LF.
+  2. Invisible characters: zero-width spaces, BOM, soft hyphens and
+     direction marks are removed. Odd spaces (no-break, thin, etc.) become
+     plain spaces. Zero-width joiners stay, since emoji and some scripts
+     need them.
+  3. Quotes: curly quotes become straight ones.
+  4. Lists: bullets at the start of a line become "- ".
+  5. Whitespace: trailing spaces on each line, and leading and trailing
+     whitespace around the whole text, are removed.
+  6. mailto: is removed from plain email addresses.
+  7. Links: tracking parameters are removed and redirect links are
+     unwrapped, using the ClearURLs rules file.
+
+Affiliate ("referral marketing") parameters such as Amazon's tag= are kept on
+purpose. Set KEEP_REFERRAL_MARKETING to False to strip them too.
+
+Run `clipclean --update-rules` to download the latest ClearURLs rules.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import tempfile
+import urllib.parse
+import urllib.request
+from functools import cache
+from pathlib import Path
+
+RULES_URL = "https://raw.githubusercontent.com/ClearURLs/Rules/master/data.min.json"
+RULES_PATH = Path(
+    os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")
+) / "clipclean" / "data.min.json"
+
+KEEP_REFERRAL_MARKETING = True
+MAX_REDIRECT_DEPTH = 5
+
+# --- text rules -----------------------------------------------------------
+
+NEWLINES = re.compile("\r\n|\r| | ")
+
+# Removed outright. ZWJ (U+200D) and ZWNJ (U+200C) are kept on purpose.
+INVISIBLE = re.compile(
+    "[­؜᠎​‎‏‪-‮⁠-⁤⁦-⁩﻿]"
+)
+# Turned into a plain space. U+3000 (ideographic space) is left for CJK text.
+ODD_SPACES = re.compile("[  -   ]")
+
+QUOTES = str.maketrans({
+    "“": '"', "”": '"', "„": '"', "‟": '"',
+    "‘": "'", "’": "'", "‚": "'", "‛": "'",
+})
+
+# A bullet at the start of a line (after any indent), then a space or tab.
+BULLET = re.compile(r"^([ \t]*)[•◦▪▫‣⁃●○■□∙·–—*+][ \t]+", re.MULTILINE)
+
+TRAILING_SPACE = re.compile(r"[ \t]+$", re.MULTILINE)
+
+# A bare address only: a mailto: link with ?subject= or similar is left alone.
+# The possessive ++ stops the match from backing off to dodge the (?![?#]).
+MAILTO = re.compile(r"\bmailto:([^\s?#<>\"'@]+@[^\s?#<>\"']++)(?![?#])", re.IGNORECASE)
+
+URL = re.compile(r"https?://[^\s<>\"'`]+", re.IGNORECASE)
+URL_TRAILING_PUNCT = ".,;:!?'\""
+
+
+def clean_text(text: str) -> str:
+    text = NEWLINES.sub("\n", text)
+    text = INVISIBLE.sub("", text)
+    text = ODD_SPACES.sub(" ", text)
+    text = text.translate(QUOTES)
+    text = BULLET.sub(r"\1- ", text)
+    text = TRAILING_SPACE.sub("", text)
+    text = text.strip()
+    text = MAILTO.sub(r"\1", text)
+    text = URL.sub(lambda m: _clean_url_match(m.group(0)), text)
+    return text
+
+
+def _clean_url_match(raw: str) -> str:
+    """Split off punctuation that ends a sentence, not the link."""
+    url, tail = raw, ""
+    while url and (
+        url[-1] in URL_TRAILING_PUNCT
+        or (url[-1] == ")" and url.count("(") < url.count(")"))
+        or (url[-1] == "]" and url.count("[") < url.count("]"))
+    ):
+        url, tail = url[:-1], url[-1] + tail
+    return clean_url(url) + tail
+
+
+# --- ClearURLs ------------------------------------------------------------
+
+class Provider:
+    def __init__(self, name: str, data: dict) -> None:
+        self.name = name
+        self.pattern = _compile(data.get("urlPattern", ""))
+        self.exceptions = _compile_all(data.get("exceptions", []))
+        self.redirections = _compile_all(data.get("redirections", []))
+        self.raw_rules = _compile_all(data.get("rawRules", []))
+        rules = list(data.get("rules", []))
+        if not KEEP_REFERRAL_MARKETING:
+            rules += data.get("referralMarketing", [])
+        self.rules = _compile_all(rules, anchor=True)
+
+    def matches(self, url: str) -> bool:
+        if self.pattern is None or not self.pattern.search(url):
+            return False
+        return not any(e.search(url) for e in self.exceptions)
+
+
+def _compile(pattern: str, anchor: bool = False) -> re.Pattern[str] | None:
+    if not pattern:
+        return None
+    try:
+        return re.compile(f"^(?:{pattern})$" if anchor else pattern, re.IGNORECASE)
+    except re.error:
+        return None  # a JavaScript-only pattern; skip it
+
+
+def _compile_all(patterns: list[str], anchor: bool = False) -> list[re.Pattern[str]]:
+    return [p for p in (_compile(x, anchor) for x in patterns) if p is not None]
+
+
+@cache
+def providers() -> list[Provider]:
+    try:
+        data = json.loads(RULES_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []  # no rules file: links pass through untouched
+    return [Provider(name, p) for name, p in data.get("providers", {}).items()]
+
+
+def clean_url(url: str, depth: int = 0) -> str:
+    for provider in providers():
+        if not provider.matches(url):
+            continue
+        for redirect in provider.redirections:
+            m = redirect.search(url)
+            if m and m.groups() and m.group(1):
+                target = urllib.parse.unquote(m.group(1))
+                if depth < MAX_REDIRECT_DEPTH and URL.fullmatch(target):
+                    return clean_url(target, depth + 1)
+        for raw in provider.raw_rules:
+            url = raw.sub("", url)
+        url = _strip_params(url, provider.rules)
+    return url
+
+
+def _strip_params(url: str, rules: list[re.Pattern[str]]) -> str:
+    """Drop query and fragment fields whose name matches a rule.
+
+    Works on the raw string so the rest of the link keeps its exact encoding.
+    """
+    if not rules:
+        return url
+    base, hash_, fragment = url.partition("#")
+    path, q, query = base.partition("?")
+
+    def keep(field: str, fragment_part: bool) -> bool:
+        if fragment_part and "=" not in field:
+            return True  # a plain #anchor, not a parameter
+        name = urllib.parse.unquote_plus(field.split("=", 1)[0])
+        return not any(r.match(name) for r in rules)
+
+    if q:
+        fields = [f for f in query.split("&") if f and keep(f, False)]
+        path = path + ("?" + "&".join(fields) if fields else "")
+    if hash_:
+        fields = [f for f in fragment.split("&") if f and keep(f, True)]
+        path = path + ("#" + "&".join(fields) if fields else "")
+    return path
+
+
+# --- command line ---------------------------------------------------------
+
+def update_rules() -> int:
+    with urllib.request.urlopen(RULES_URL, timeout=30) as resp:
+        body = resp.read()
+    data = json.loads(body)  # refuse to save anything that is not JSON
+    count = len(data["providers"])
+    RULES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=RULES_PATH.parent, delete=False) as tmp:
+        tmp.write(body)
+    os.replace(tmp.name, RULES_PATH)
+    print(f"Saved {count} ClearURLs providers to {RULES_PATH}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if argv[1:] == ["--update-rules"]:
+        return update_rules()
+    if argv[1:2] in (["--help"], ["-h"]):
+        print(__doc__)
+        return 0
+    text = argv[1] if len(argv) > 1 else sys.stdin.read()
+    sys.stdout.write(clean_text(text))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
