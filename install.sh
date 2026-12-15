@@ -1,10 +1,20 @@
 #!/bin/bash
 # Install the DraculaEJ global theme. Pass -a / --apply to also switch to it.
+# Pass --tweaks for the opt-in extras in tweaks/ (tiling keys, Klipper Clean text).
 # Tela-dracula icons and Klassy are installed separately: see README.md.
 
 set -e
 
 SRC_DIR=$(cd "$(dirname "$0")" && pwd)
+
+APPLY=
+TWEAKS=
+for arg in "$@"; do
+  case "$arg" in
+    -a|--apply) APPLY=1 ;;
+    --tweaks) TWEAKS=1 ;;
+  esac
+done
 
 NAME=DraculaEJ
 LNF_ID=com.eric.DraculaEJ
@@ -52,7 +62,7 @@ fi
 
 echo "Install finished."
 
-if [[ "$1" == "-a" || "$1" == "--apply" ]]; then
+if [[ -n "$APPLY" ]]; then
   echo "Applying '${NAME}'..."
 
   # A global theme cannot set the Kvantum theme, so do it here.
@@ -86,4 +96,9 @@ if [[ "$1" == "-a" || "$1" == "--apply" ]]; then
   systemctl --user restart plasma-plasmashell.service
 
   echo "Applied. Restart already-running Qt apps to pick up the Kvantum style."
+fi
+
+if [[ -n "$TWEAKS" ]]; then
+  echo "Applying the opt-in tweaks..."
+  python3 "$SRC_DIR/tweaks/apply.py"
 fi

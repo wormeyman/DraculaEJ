@@ -1,0 +1,10 @@
+[Unit]
+Description=Monthly ClearURLs rules update for clipclean
+
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
