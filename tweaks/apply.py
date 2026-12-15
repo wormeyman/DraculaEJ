@@ -42,7 +42,9 @@ KLIPPER_ACTION = {
     "Number of commands": "1",
 }
 KLIPPER_COMMAND = {
-    "Commandline": f"{BIN / 'clipclean'} %s",
+    # Not %s: clipclean reads the clipboard itself, so the text never lands in
+    # the process list (see tweaks/clipclean).
+    "Commandline": f"{BIN / 'clipclean'} --from-clipboard",
     "Description": "Clean text",
     "Enabled": "true",
     "Icon": "edit-clear-all",

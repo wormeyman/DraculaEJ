@@ -11,3 +11,4 @@
 
 # README screenshots are source.
 !screenshots/*.png
+__pycache__/

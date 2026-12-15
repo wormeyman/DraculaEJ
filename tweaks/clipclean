@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Clean copied text, in the spirit of Pure Paste on macOS.
 
-Made for a Klipper (KDE clipboard) action: Klipper passes the clipboard text
-as the first argument (its %s, already shell-quoted) and replaces the
-clipboard entry with what this prints. With no argument it reads stdin.
+Made for a Klipper (KDE clipboard) action that runs `clipclean --from-clipboard`
+and replaces the clipboard entry with what this prints. It reads the clipboard
+itself with wl-paste rather than taking Klipper's %s, because an argument shows
+up in the process list, where any local program can read it, and a very large
+copy would go over the kernel's size limit for one argument. Given a text
+argument it cleans that instead, and with neither it reads stdin.
 
 What it does, in order:
   1. New lines: CRLF, CR and Unicode line/paragraph separators become LF.
@@ -30,6 +33,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import urllib.parse
@@ -203,9 +207,24 @@ def main(argv: list[str]) -> int:
     if argv[1:2] in (["--help"], ["-h"]):
         print(__doc__)
         return 0
-    text = argv[1] if len(argv) > 1 else sys.stdin.read()
+    if argv[1:] == ["--from-clipboard"]:
+        text = read_clipboard()
+        if text is None:
+            return 1
+    else:
+        text = argv[1] if len(argv) > 1 else sys.stdin.read()
     sys.stdout.write(clean_text(text))
     return 0
+
+
+def read_clipboard() -> str | None:
+    try:
+        result = subprocess.run(["wl-paste", "--no-newline", "--type", "text"],
+                                capture_output=True, check=True, timeout=5)
+    except (OSError, subprocess.SubprocessError) as err:
+        print(f"clipclean: could not read the clipboard: {err}", file=sys.stderr)
+        return None
+    return result.stdout.decode("utf-8", errors="replace")
 
 
 if __name__ == "__main__":

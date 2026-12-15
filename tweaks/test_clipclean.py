@@ -3,6 +3,9 @@
 The link and redirect cases need the ClearURLs rules (clipclean --update-rules).
 """
 
+import sys
+sys.dont_write_bytecode = True  # keep __pycache__ out of tweaks/
+
 import importlib.machinery
 import importlib.util
 import subprocess
@@ -65,5 +68,18 @@ if out != "it's $HOME `id` \"q\" https://x.com/a":
     failed += 1
     print(f"FAIL subprocess: {out!r}")
 
-print(f"{len(CASES) + 1 - failed} passed, {failed} failed; {len(cc.providers())} providers loaded")
+# --from-clipboard, with a stand-in wl-paste so the real clipboard is untouched.
+import os, stat, tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    fake = Path(tmp) / "wl-paste"
+    fake.write_text("#!/bin/sh\nprintf '%s' '  \u201chi\u201d https://x.com/a?utm_source=1  '\n", encoding="utf-8")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    env = dict(os.environ, PATH=f"{tmp}:{os.environ['PATH']}")
+    out = subprocess.run([sys.executable, str(SCRIPT), "--from-clipboard"], capture_output=True,
+                         text=True, check=True, env=env).stdout
+if out != '"hi" https://x.com/a':
+    failed += 1
+    print(f"FAIL --from-clipboard: {out!r}")
+
+print(f"{len(CASES) + 2 - failed} passed, {failed} failed; {len(cc.providers())} providers loaded")
 sys.exit(1 if failed else 0)
