@@ -77,9 +77,19 @@ def run(*args: str) -> str:
 
 # --- kglobalaccel ----------------------------------------------------------
 
+
 def kga(method: str, signature: str, *args: str) -> str:
-    return run("busctl", "--user", "call", "org.kde.kglobalaccel", "/kglobalaccel",
-               "org.kde.KGlobalAccel", method, signature, *args)
+    return run(
+        "busctl",
+        "--user",
+        "call",
+        "org.kde.kglobalaccel",
+        "/kglobalaccel",
+        "org.kde.KGlobalAccel",
+        method,
+        signature,
+        *args,
+    )
 
 
 def keys_of(component: str, action: str) -> list[int]:
@@ -117,13 +127,17 @@ def bind(component: str, action: str, key: int, may_take_from: Collection[str] =
 
 
 def unbind(component: str, action: str, key: int, give_back_to: str = "") -> None:
-    """Take key off an action, and give it back to give_back_to if nothing else has it."""
+    """Take key off an action, and give it back to give_back_to if nothing else has it.
+
+    Only a key this action held is given back: with no earlier apply, nothing
+    moves.
+    """
     keys = keys_of(component, action)
     if key not in keys:
         print(f"  {action}: not set")
-    else:
-        set_keys(component, action, [k for k in keys if k != key])
-        print(f"  {action}: removed")
+        return
+    set_keys(component, action, [k for k in keys if k != key])
+    print(f"  {action}: removed")
     if give_back_to and owner_of(key) is None:
         set_keys(component, give_back_to, [*keys_of(component, give_back_to), key])
         print(f"  gave the key back to {give_back_to}")
@@ -132,11 +146,16 @@ def unbind(component: str, action: str, key: int, give_back_to: str = "") -> Non
 def tiling() -> None:
     print("Tiling on Meta+Alt+arrows:")
     for tile, key in TILES:
-        bind("kwin", f"Window Quick Tile {tile}", META | ALT | KEY[key],
-             may_take_from={f"Switch Window {d}" for d in ("Left", "Right", "Up", "Down")})
+        bind(
+            "kwin",
+            f"Window Quick Tile {tile}",
+            META | ALT | KEY[key],
+            may_take_from={f"Switch Window {d}" for d in ("Left", "Right", "Up", "Down")},
+        )
 
 
 # --- Klipper action --------------------------------------------------------
+
 
 def kread(group: str, key: str) -> str:
     # Not run(): its strip() would cut spaces a user's action means to keep.
@@ -162,8 +181,7 @@ def is_ours(commandline: str) -> bool:
 
 def find_klipper_action(count: int) -> int:
     """Index of the clipclean action, or count if there is none."""
-    return next((i for i in range(count)
-                 if is_ours(kread(f"Action_{i}/Command_0", "Commandline"))), count)
+    return next((i for i in range(count) if is_ours(kread(f"Action_{i}/Command_0", "Commandline"))), count)
 
 
 def command_count(index: int) -> int:
@@ -191,8 +209,7 @@ def klipper_action() -> bool:
     index = find_klipper_action(count)
     group = f"Action_{index}"
     wanted = [(group, KLIPPER_ACTION), (f"{group}/Command_0", KLIPPER_COMMAND)]
-    changed = index == count or any(
-        kread(g, k) != v for g, values in wanted for k, v in values.items())
+    changed = index == count or any(kread(g, k) != v for g, values in wanted for k, v in values.items())
     if not changed:
         print("Klipper action: already set")
         return False
@@ -263,8 +280,7 @@ def remove_clipclean() -> None:
 def remove_all() -> None:
     print("Tiling on Meta+Alt+arrows:")
     for tile, key in TILES:
-        unbind("kwin", f"Window Quick Tile {tile}", META | ALT | KEY[key],
-               give_back_to=f"Switch Window {key}")
+        unbind("kwin", f"Window Quick Tile {tile}", META | ALT | KEY[key], give_back_to=f"Switch Window {key}")
     print("Clean text shortcut (Meta+Shift+V):")
     unbind("plasmashell", "repeat_action", META | SHIFT | KEY["V"])
     reload = remove_klipper_action()
@@ -272,8 +288,9 @@ def remove_all() -> None:
     if reload:
         print("Restarting plasmashell so Klipper drops the action...")
         run("systemctl", "--user", "restart", "plasma-plasmashell.service")
-    result = subprocess.run([sys.executable, "-I", str(HERE / "toshy_keys.py"), "--remove"],
-                            text=True, capture_output=True, check=False)
+    result = subprocess.run(
+        [sys.executable, "-I", str(HERE / "toshy_keys.py"), "--remove"], text=True, capture_output=True, check=False
+    )
     print((result.stdout + result.stderr).strip())
     print("Tweaks removed.")
 
@@ -296,8 +313,9 @@ def main(argv: list[str]) -> int:
     if reload:
         print("Restarting plasmashell so Klipper loads the action...")
         run("systemctl", "--user", "restart", "plasma-plasmashell.service")
-    result = subprocess.run([sys.executable, "-I", str(HERE / "toshy_keys.py")], text=True,
-                            capture_output=True, check=False)
+    result = subprocess.run(
+        [sys.executable, "-I", str(HERE / "toshy_keys.py")], text=True, capture_output=True, check=False
+    )
     print((result.stdout + result.stderr).strip())
     print("Tweaks applied.")
     return 0

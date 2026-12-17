@@ -185,5 +185,15 @@ check(
     keys_of("kwin", "Switch Window Left") == [] and keys_of("kwin", "Some Other Action") == [META_ALT_LEFT],
 )
 
+# With no earlier apply, Quick Tile never held the key, so nothing is given out.
+keys.clear()
+keys[("kwin", "Window Quick Tile Left")] = [META_LEFT]
+keys[("kwin", "Switch Window Left")] = []
+ap.unbind("kwin", "Window Quick Tile Left", META_ALT_LEFT, give_back_to="Switch Window Left")
+check(
+    "a key Quick Tile never held is not handed out",
+    keys_of("kwin", "Switch Window Left") == [] and keys_of("kwin", "Window Quick Tile Left") == [META_LEFT],
+)
+
 print(f"\n{len(failures)} failed" if failures else "\nall passed")
 sys.exit(1 if failures else 0)
