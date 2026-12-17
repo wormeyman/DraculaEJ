@@ -76,7 +76,7 @@ preset, edit `tools/make_klassy_preset.py` and rebuild it from Klassy's "Eaten
 Fruits" preset:
 
 ```sh
-python3 tools/make_klassy_preset.py klassy/Eaten_Fruits-6.7.3.klpw klassy/DraculaEJ.klpw
+python3 tools/make_klassy_preset.py klassy/Eaten_Fruits-6.7.4.klpw klassy/DraculaEJ.klpw
 ```
 
 ### Purple folders (Tela-dracula)
