@@ -27,6 +27,7 @@ removed. It restarts plasmashell if it removed the Klipper action.
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import subprocess
@@ -138,21 +139,31 @@ def tiling() -> None:
 # --- Klipper action --------------------------------------------------------
 
 def kread(group: str, key: str) -> str:
-    return run("kreadconfig6", "--file", "plasmashellrc", "--group", group, "--key", key)
+    # Not run(): its strip() would cut spaces a user's action means to keep.
+    args = ("kreadconfig6", "--file", "plasmashellrc", "--group", group, "--key", key)
+    out = subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    return out.removesuffix("\n")
 
 
 def kwrite(group: str, key: str, value: str) -> None:
-    run("kwriteconfig6", "--file", "plasmashellrc", "--group", group, "--key", key, value)
+    # "--" so a value that starts with "-" is not read as an option.
+    run("kwriteconfig6", "--file", "plasmashellrc", "--group", group, "--key", key, "--", value)
 
 
 def kdelete(group: str, key: str) -> None:
     run("kwriteconfig6", "--file", "plasmashellrc", "--group", group, "--key", key, "--delete")
 
 
+def is_ours(commandline: str) -> bool:
+    """True for our action's command, old or new (it once ended in %s)."""
+    program = str(BIN / "clipclean")
+    return commandline == program or commandline.startswith(program + " ")
+
+
 def find_klipper_action(count: int) -> int:
     """Index of the clipclean action, or count if there is none."""
     return next((i for i in range(count)
-                 if "clipclean" in kread(f"Action_{i}/Command_0", "Commandline")), count)
+                 if is_ours(kread(f"Action_{i}/Command_0", "Commandline"))), count)
 
 
 def command_count(index: int) -> int:
@@ -268,10 +279,13 @@ def remove_all() -> None:
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Opt-in macOS-feel extras for DraculaEJ.")
+    parser.add_argument("--remove", action="store_true", help="take all the tweaks out again")
+    args = parser.parse_args(argv)  # anything else exits with code 2
     if not shutil.which("busctl") or not shutil.which("kwriteconfig6"):
         print("Needs busctl and kwriteconfig6 (a KDE Plasma 6 session).", file=sys.stderr)
         return 1
-    if "--remove" in argv:
+    if args.remove:
         remove_all()
         return 0
     tiling()

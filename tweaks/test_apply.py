@@ -56,8 +56,13 @@ def other_action(index: int, name: str, commands: int) -> Config:
     }
     for c in range(commands):
         group = f"Action_{index}/Command_{c}"
-        action |= {(group, "Commandline"): f"{name}-{c} %s", (group, "Description"): f"{name} {c}",
-                   (group, "Enabled"): "true", (group, "Icon"): "", (group, "Output"): "0"}
+        action |= {
+            (group, "Commandline"): f"{name}-{c} %s",
+            (group, "Description"): f"{name} {c}",
+            (group, "Enabled"): "true",
+            (group, "Icon"): "",
+            (group, "Output"): "0",
+        }
     return action
 
 
@@ -105,6 +110,35 @@ want = other_action(0, "browser", 1) | renumbered(last, 2, 1) | {("General", "Nu
 check("ours in the middle: last action moved into the gap", filled(rc) == filled(want))
 check("no clipclean left", not any("clipclean" in v for v in rc.values()))
 
+# A user's own action that only mentions clipclean is not ours.
+rc.clear()
+theirs = other_action(0, "browser", 1) | {("Action_0/Command_0", "Commandline"): "clipclean-gui %s"}
+rc |= theirs
+rc[("General", "Number of Actions")] = "1"
+check("a user's clipclean-gui action is not ours", not ap.remove_klipper_action())
+check("and it is left alone", rc == theirs | {("General", "Number of Actions"): "1"})
+
+# The old install ran "clipclean %s"; remove still finds it.
+rc.clear()
+install_ours()
+rc[("Action_0/Command_0", "Commandline")] = f"{ap.BIN / 'clipclean'} %s"
+check("the old %s action is still ours", ap.remove_klipper_action())
+
+# --- arguments -------------------------------------------------------------
+
+
+def exit_code(argv: list[str]) -> object:
+    try:
+        ap.main(argv)
+    except SystemExit as e:
+        return e.code
+    return None
+
+
+vars(ap).update(tiling=lambda: failures.append("tiling ran"), remove_all=lambda: failures.append("remove_all ran"))
+for bad in (["-r"], ["--remvoe"], ["remove"]):
+    check(f"{bad[0]} is refused with code 2", exit_code(bad) == 2)
+
 # --- kglobalaccel stand-in -------------------------------------------------
 
 keys: dict[tuple[str, str], list[int]] = {}
@@ -132,8 +166,11 @@ keys.clear()
 keys[("kwin", "Window Quick Tile Left")] = [META_LEFT]
 keys[("kwin", "Switch Window Left")] = [META_ALT_LEFT]
 ap.bind("kwin", "Window Quick Tile Left", META_ALT_LEFT, may_take_from={"Switch Window Left"})
-check("bind moved the key", keys_of("kwin", "Window Quick Tile Left") == [META_LEFT, META_ALT_LEFT]
-      and keys_of("kwin", "Switch Window Left") == [])
+check(
+    "bind moved the key",
+    keys_of("kwin", "Window Quick Tile Left") == [META_LEFT, META_ALT_LEFT]
+    and keys_of("kwin", "Switch Window Left") == [],
+)
 ap.unbind("kwin", "Window Quick Tile Left", META_ALT_LEFT, give_back_to="Switch Window Left")
 check("unbind keeps KDE's own key", keys_of("kwin", "Window Quick Tile Left") == [META_LEFT])
 check("unbind gives the key back", keys_of("kwin", "Switch Window Left") == [META_ALT_LEFT])
@@ -143,8 +180,10 @@ keys.clear()
 keys[("kwin", "Switch Window Left")] = []
 keys[("kwin", "Some Other Action")] = [META_ALT_LEFT]
 ap.unbind("kwin", "Window Quick Tile Left", META_ALT_LEFT, give_back_to="Switch Window Left")
-check("a key in use elsewhere is not given back", keys_of("kwin", "Switch Window Left") == []
-      and keys_of("kwin", "Some Other Action") == [META_ALT_LEFT])
+check(
+    "a key in use elsewhere is not given back",
+    keys_of("kwin", "Switch Window Left") == [] and keys_of("kwin", "Some Other Action") == [META_ALT_LEFT],
+)
 
 print(f"\n{len(failures)} failed" if failures else "\nall passed")
 sys.exit(1 if failures else 0)
