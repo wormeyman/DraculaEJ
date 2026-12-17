@@ -3,16 +3,19 @@
 Uses a made-up config, never the real ~/.config/toshy/toshy_config.py.
 """
 
-import sys
-sys.dont_write_bytecode = True  # keep __pycache__ out of tweaks/
-
 import importlib.util
 import re
+import sys
 import time
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # keep __pycache__ out of tweaks/
+
 spec = importlib.util.spec_from_file_location("toshy_keys", Path(__file__).resolve().parent / "toshy_keys.py")
+assert spec is not None
+assert spec.loader is not None
 tk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tk)
 
@@ -33,13 +36,13 @@ keymap("User hardware keys", {
 keymap("After", {})
 """
 
-failures = 0
+failures: list[str] = []
 
 
 def check(name: str, ok: bool) -> None:
-    global failures
     print(("ok   " if ok else "FAIL ") + name)
-    failures += not ok
+    if not ok:
+        failures.append(name)
 
 
 once = tk.install(CONFIG)
@@ -65,19 +68,35 @@ compile(once, "toshy_config.py", "exec")
 check("the result compiles", True)
 
 # Run the block with stand-ins for Toshy's names, then press each key.
-keymaps = {}
+Typed = list[tuple[str, str]]
+keymaps: dict[str, dict[str, Callable[[object], Typed]]] = {}
+
+
+def st(text: str) -> tuple[str, str]:
+    return ("ST", text)
+
+
+def combo(keys: str) -> str:
+    return keys
+
+
+def keymap(name: str, mappings: dict[str, Callable[[object], Typed]], when: object = None) -> None:  # noqa: ARG001 - Toshy's signature
+    keymaps[name] = mappings
+
+
 ns = {
     "KeyContext": object,
-    "ST": lambda s: ("ST", s),
-    "C": lambda s: s,
-    "keymap": lambda name, mappings, when=None: keymaps.update({name: mappings}),
+    "ST": st,
+    "C": combo,
+    "keymap": keymap,
     "cnfg": None,
     "ctx_app_is_remote": False,
 }
-exec(tk.BLOCK, ns)
+exec(tk.BLOCK, ns)  # noqa: S102 - runs the generated block against the stand-ins above
 (mappings,) = keymaps.values()
 check("D and S, each for GUI apps and terminals",
-      sorted(mappings) == ["Shift-Ctrl-Alt-Super-D", "Shift-Ctrl-Alt-Super-S", "Shift-LC-RC-Alt-D", "Shift-LC-RC-Alt-S"])
+      sorted(mappings) == ["Shift-Ctrl-Alt-Super-D", "Shift-Ctrl-Alt-Super-S",
+                           "Shift-LC-RC-Alt-D", "Shift-LC-RC-Alt-S"])
 check("D types today's date and a space",
       mappings["Shift-Ctrl-Alt-Super-D"](None) == [("ST", date.today().isoformat() + " ")])
 before = int(time.time())
@@ -85,5 +104,5 @@ before = int(time.time())
 check("S types the Unix time in seconds and a space",
       re.fullmatch(r"\d{10} ", typed) is not None and before <= int(typed) <= int(time.time()))
 
-print(f"{failures} failed" if failures else "all passed")
+print(f"{len(failures)} failed" if failures else "all passed")
 sys.exit(1 if failures else 0)

@@ -195,6 +195,7 @@ Dracula PRO; its license forbids adapting it.
 | `tweaks/clipclean` | Clipboard text cleaner used by the Klipper action; tests in `tweaks/test_clipclean.py` |
 | `tweaks/toshy_keys.py` | Date (Ctrl+Alt+Meta+Shift+D) and Unix time (Ctrl+Alt+Meta+Shift+S) keys in Toshy's config; `--remove`; tests in `tweaks/test_toshy_keys.py` |
 | `tools/screenshot-demo/` | Invisible demo session for README screenshots (steps in its README) |
+| `pyproject.toml` | Lint and type-check settings for the Python in `tools/` and `tweaks/`. From the repo root, run `uv run ruff check` and `uv run pyrefly check`; the first run puts both tools in a local `.venv`. Both should report no errors |
 
 ## Demo-session findings (screenshots)
 

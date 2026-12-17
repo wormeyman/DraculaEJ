@@ -1,0 +1,44 @@
+# Lint and type-check settings for the helper scripts in tools/ and tweaks/.
+# Tool config only: DraculaEJ is not a Python package, and the scripts need
+# nothing beyond the standard library. With no [build-system], uv installs
+# only the dev tools, never the repo itself.
+
+[project]
+name = "draculaej-scripts"
+version = "0"
+# clipclean's regex uses a possessive quantifier (++), new in Python 3.11.
+# ruff and Pyrefly both read this.
+requires-python = ">=3.11"
+
+[dependency-groups]
+dev = [
+    "pyrefly>=1.5.3,<2",
+    "ruff>=0.17.8,<0.18",
+]
+
+[tool.ruff]
+line-length = 120
+# tweaks/clipclean is a Python script with no .py ending.
+extend-include = ["tweaks/clipclean"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "UP", "B", "BLE", "C4", "SIM", "PERF", "RET", "PL",
+    "C90", "PTH", "ARG", "ANN", "PGH", "RUF", "S", "PT",
+]
+ignore = [
+    # The scripts run desktop tools by name (magick, rsvg-convert, busctl,
+    # systemctl, wl-paste) with fixed argument lists and no shell.
+    "S603", "S607",
+]
+# Curly quotes, bullets and dashes that clipclean turns into plain ones. They
+# are visible, so they stay as they are; invisible ones are written as \u escapes.
+allowed-confusables = ["‘", "’", "‚", "‛", "⁃", "–"]
+
+[tool.ruff.lint.per-file-ignores]
+# The tests are plain scripts: assert and literal numbers are fine there.
+"tweaks/test_*.py" = ["S101", "PLR2004"]
+
+[tool.pyrefly]
+preset = "strict"
+project-includes = ["tools/*.py", "tweaks/*.py", "tweaks/clipclean"]

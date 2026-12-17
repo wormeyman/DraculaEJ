@@ -24,6 +24,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+from collections.abc import Collection
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -81,10 +82,10 @@ def set_keys(component: str, action: str, keys: list[int]) -> None:
 
 def owner_of(key: int) -> tuple[str, str] | None:
     parts = kga("action", "i", str(key)).split('"')
-    return (parts[1], parts[3]) if len(parts) > 3 else None
+    return (parts[1], parts[3]) if len(parts) > 3 else None  # noqa: PLR2004 - fields 1 and 3
 
 
-def bind(component: str, action: str, key: int, may_take_from: set[str] = frozenset()) -> None:
+def bind(component: str, action: str, key: int, may_take_from: Collection[str] = frozenset()) -> None:
     """Add key to an action, taking it from an action in may_take_from only."""
     owner = owner_of(key)
     if owner == (component, action):
@@ -96,7 +97,7 @@ def bind(component: str, action: str, key: int, may_take_from: set[str] = frozen
             return
         set_keys(*owner, [k for k in keys_of(*owner) if k != key])
         print(f"  took the key from {owner[1]}")
-    set_keys(component, action, keys_of(component, action) + [key])
+    set_keys(component, action, [*keys_of(component, action), key])
     print(f"  {action}: set")
 
 
@@ -166,7 +167,7 @@ def main() -> int:
         print("Restarting plasmashell so Klipper loads the action...")
         run("systemctl", "--user", "restart", "plasma-plasmashell.service")
     result = subprocess.run([sys.executable, "-I", str(HERE / "toshy_keys.py")], text=True,
-                            capture_output=True)
+                            capture_output=True, check=False)
     print((result.stdout + result.stderr).strip())
     print("Tweaks applied.")
     return 0

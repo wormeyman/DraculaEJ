@@ -40,6 +40,7 @@ import urllib.parse
 import urllib.request
 from functools import cache
 from pathlib import Path
+from typing import TypedDict
 
 RULES_URL = "https://raw.githubusercontent.com/ClearURLs/Rules/master/data.min.json"
 RULES_PATH = Path(
@@ -51,14 +52,14 @@ MAX_REDIRECT_DEPTH = 5
 
 # --- text rules -----------------------------------------------------------
 
-NEWLINES = re.compile("\r\n|\r| | ")
+NEWLINES = re.compile("\r\n|\r|\u2028|\u2029")
 
 # Removed outright. ZWJ (U+200D) and ZWNJ (U+200C) are kept on purpose.
 INVISIBLE = re.compile(
-    "[­؜᠎​‎‏‪-‮⁠-⁤⁦-⁩﻿]"
+    "[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]"
 )
 # Turned into a plain space. U+3000 (ideographic space) is left for CJK text.
-ODD_SPACES = re.compile("[  -   ]")
+ODD_SPACES = re.compile("[\u00a0\u2000-\u200a\u202f\u205f]")
 
 QUOTES = str.maketrans({
     "“": '"', "”": '"', "„": '"', "‟": '"',
@@ -87,8 +88,7 @@ def clean_text(text: str) -> str:
     text = TRAILING_SPACE.sub("", text)
     text = text.strip()
     text = MAILTO.sub(r"\1", text)
-    text = URL.sub(lambda m: _clean_url_match(m.group(0)), text)
-    return text
+    return URL.sub(lambda m: _clean_url_match(m.group(0)), text)
 
 
 def _clean_url_match(raw: str) -> str:
@@ -105,8 +105,19 @@ def _clean_url_match(raw: str) -> str:
 
 # --- ClearURLs ------------------------------------------------------------
 
+class ProviderData(TypedDict, total=False):
+    """One provider in the ClearURLs rules file (the fields used here)."""
+
+    urlPattern: str
+    exceptions: list[str]
+    redirections: list[str]
+    rawRules: list[str]
+    rules: list[str]
+    referralMarketing: list[str]
+
+
 class Provider:
-    def __init__(self, name: str, data: dict) -> None:
+    def __init__(self, name: str, data: ProviderData) -> None:
         self.name = name
         self.pattern = _compile(data.get("urlPattern", ""))
         self.exceptions = _compile_all(data.get("exceptions", []))
@@ -196,7 +207,7 @@ def update_rules() -> int:
     RULES_PATH.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=RULES_PATH.parent, delete=False) as tmp:
         tmp.write(body)
-    os.replace(tmp.name, RULES_PATH)
+    Path(tmp.name).replace(RULES_PATH)
     print(f"Saved {count} ClearURLs providers to {RULES_PATH}")
     return 0
 

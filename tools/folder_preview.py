@@ -2,10 +2,10 @@
 
 Usage: python3 folder_preview.py ICON_DIR OUT_PNG
 """
-import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 # (label, body color, back tab color)
 CANDIDATES = [
@@ -25,18 +25,18 @@ def recolor(svg: str, body: str, tab: str) -> str:
 
 def main() -> None:
     icon_dir, out = sys.argv[1], sys.argv[2]
-    work = tempfile.mkdtemp(dir=os.path.dirname(out))
+    work = Path(tempfile.mkdtemp(dir=Path(out).parent))
     columns = []
     for i, (label, body, tab) in enumerate(CANDIDATES):
         pngs = []
         for name in ICONS:
-            src = open(os.path.realpath(os.path.join(icon_dir, name)), encoding="utf-8").read()
-            svg_path = os.path.join(work, f"{i}-{name}")
-            open(svg_path, "w", encoding="utf-8").write(recolor(src, body, tab))
-            png = svg_path + ".png"
+            src = (Path(icon_dir) / name).resolve().read_text(encoding="utf-8")
+            svg_path = work / f"{i}-{name}"
+            svg_path.write_text(recolor(src, body, tab), encoding="utf-8")
+            png = f"{svg_path}.png"
             subprocess.run(["rsvg-convert", "-w", "128", "-h", "128", svg_path, "-o", png], check=True)
             pngs.append(png)
-        col = os.path.join(work, f"col{i}.png")
+        col = str(work / f"col{i}.png")
         subprocess.run(
             ["magick", "-background", "#282a36", *pngs, "-gravity", "center", "-append",
              "-fill", "#f8f8f2", "-font", "DejaVu-Sans", "-pointsize", "22",

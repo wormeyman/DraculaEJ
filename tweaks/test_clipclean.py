@@ -3,18 +3,21 @@
 The link and redirect cases need the ClearURLs rules (clipclean --update-rules).
 """
 
-import sys
-sys.dont_write_bytecode = True  # keep __pycache__ out of tweaks/
-
 import importlib.machinery
 import importlib.util
+import os
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+sys.dont_write_bytecode = True  # keep __pycache__ out of tweaks/
 
 SCRIPT = Path(__file__).resolve().parent / "clipclean"
 loader = importlib.machinery.SourceFileLoader("clipclean", str(SCRIPT))
 spec = importlib.util.spec_from_loader("clipclean", loader)
+assert spec is not None
 cc = importlib.util.module_from_spec(spec)
 loader.exec_module(cc)
 
@@ -23,11 +26,12 @@ CASES = [
     ("  hello world \n\n", "hello world"),
     ("line one   \nline two\t", "line one\nline two"),
     # new lines
-    ("a\r\nb\rc d", "a\nb\nc\nd"),
+    ("a\r\nb\rc\u2028d", "a\nb\nc\nd"),
     # invisible characters
-    ("in​vis﻿ible­", "invisible"),
-    ("no break thin", "no break thin"),
-    ("family \U0001f468‍\U0001f469‍\U0001f467 stays", "family \U0001f468‍\U0001f469‍\U0001f467 stays"),
+    ("in\u200bvis\ufeffible\u00ad", "invisible"),
+    ("no\u00a0break\u202fthin", "no break thin"),
+    ("family \U0001f468\u200d\U0001f469\u200d\U0001f467 stays",
+     "family \U0001f468\u200d\U0001f469\u200d\U0001f467 stays"),
     # quotes
     ("“Hi,” she said. It’s ‘fine’.", "\"Hi,\" she said. It's 'fine'."),
     # lists
@@ -69,7 +73,6 @@ if out != "it's $HOME `id` \"q\" https://x.com/a":
     print(f"FAIL subprocess: {out!r}")
 
 # --from-clipboard, with a stand-in wl-paste so the real clipboard is untouched.
-import os, stat, tempfile
 with tempfile.TemporaryDirectory() as tmp:
     fake = Path(tmp) / "wl-paste"
     fake.write_text("#!/bin/sh\nprintf '%s' '  \u201chi\u201d https://x.com/a?utm_source=1  '\n", encoding="utf-8")

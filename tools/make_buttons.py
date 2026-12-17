@@ -7,8 +7,8 @@ Aurorae scales a square, not a cropped shape.
 
 Usage: python3 make_buttons.py OUT_DIR
 """
-import os
 import sys
+from pathlib import Path
 
 BOX = 16
 C = BOX / 2
@@ -39,7 +39,9 @@ def glyph(name: str, colour: str) -> str:
             f'M{C + 0.6},{C + 0.6} L{C + 0.6},{C + 3.6} L{C + 3.6},{C + 0.6} Z" fill="{colour}"/>')
 
 
-def element(elem_id: str, x: float, fill: str, edge: str, inner: str = "", opacity: float = 1.0) -> str:
+def element(  # noqa: PLR0913 - one argument per SVG attribute
+    elem_id: str, x: float, fill: str, edge: str, *, inner: str = "", opacity: float = 1.0
+) -> str:
     return (f'<g id="{elem_id}" transform="translate({x},0)" opacity="{opacity}">'
             f'<rect width="{BOX}" height="{BOX}" fill="#000000" fill-opacity="0"/>'
             f'<circle cx="{C}" cy="{C}" r="{R}" fill="{fill}" stroke="{edge}" stroke-width="{EDGE_W}"/>'
@@ -50,8 +52,8 @@ def build(name: str) -> str:
     fill, edge, pressed, glyph_colour = COLOURS[name]
     parts = [
         element("active-center", 0, fill, edge),
-        element("hover-center", 20, fill, edge, glyph(name, glyph_colour)),
-        element("pressed-center", 40, pressed, edge, glyph(name, glyph_colour)),
+        element("hover-center", 20, fill, edge, inner=glyph(name, glyph_colour)),
+        element("pressed-center", 40, pressed, edge, inner=glyph(name, glyph_colour)),
         element("inactive-center", 60, INACTIVE_FILL, INACTIVE_EDGE),
         element("deactivated-center", 80, INACTIVE_FILL, INACTIVE_EDGE, opacity=0.5),
     ]
@@ -62,9 +64,8 @@ def build(name: str) -> str:
 def main() -> None:
     out_dir = sys.argv[1]
     for name in COLOURS:
-        path = os.path.join(out_dir, f"{name}.svg")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(build(name))
+        path = Path(out_dir) / f"{name}.svg"
+        path.write_text(build(name), encoding="utf-8")
         print("wrote", path)
 
 
