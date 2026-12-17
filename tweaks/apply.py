@@ -11,6 +11,9 @@ clipboard tool. Each step is safe to run again.
    ~/.local/bin/clipclean, which strips tracking parameters, invisible
    characters, curly quotes and more (see tweaks/clipclean). A systemd user
    timer refreshes its ClearURLs rules monthly.
+3. Date and time keys in Toshy, if it is installed: Ctrl+Alt+Meta+Shift+D
+   types today's date, Ctrl+Alt+Meta+Shift+S the Unix time (see
+   tweaks/toshy_keys.py, which also runs on its own and has --remove).
 
 Must run inside the Plasma session (it talks to kglobalaccel over D-Bus), and
 restarts plasmashell once when it first adds the Klipper action.
@@ -162,6 +165,9 @@ def main() -> int:
     if reload:
         print("Restarting plasmashell so Klipper loads the action...")
         run("systemctl", "--user", "restart", "plasma-plasmashell.service")
+    result = subprocess.run([sys.executable, "-I", str(HERE / "toshy_keys.py")], text=True,
+                            capture_output=True)
+    print((result.stdout + result.stderr).strip())
     print("Tweaks applied.")
     return 0
 

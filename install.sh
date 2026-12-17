@@ -1,6 +1,7 @@
 #!/bin/bash
 # Install the DraculaEJ global theme. Pass -a / --apply to also switch to it.
-# Pass --tweaks for the opt-in extras in tweaks/ (tiling keys, Klipper Clean text).
+# Pass --tweaks for the opt-in extras in tweaks/ (tiling keys, Klipper Clean text,
+# Toshy date and time keys).
 # Tela-dracula icons and Klassy are installed separately: see README.md.
 
 set -e

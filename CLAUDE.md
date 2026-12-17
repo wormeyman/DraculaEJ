@@ -90,6 +90,23 @@ Dracula PRO; its license forbids adapting it.
   key. KWin offers `ext_data_control_v1`, so `wl-paste --watch` would also work
   for a background cleaner later.
 
+- **Toshy keys that type text (added 2026-12-17).** KDE global shortcuts can
+  run a command but can't type on Wayland, and neither ydotool nor wtype is
+  installed on hammond. Toshy can: in its config, `ST("...")`
+  types a string. A plain `ST(...)` is built when the config loads, so a value
+  that must be read on each press (the date) goes in a function that takes
+  `ctx` and returns `[ST(...)]`, the shape of Toshy's own `macro_tester()`.
+  Edits survive Toshy upgrades only between the `SLICE_MARK_START: user_apps`
+  and `SLICE_MARK_END` lines. Restart with `systemctl --user restart
+  toshy-config`. Toshy's modmap swaps the modifier keys before keymaps match.
+  The lock-screen keys in hammond's user section show how: Mac Ctrl+Cmd+Q is
+  `Super-RC-Q` in GUI apps and `LC-RC-Q` in terminals. So a combo of all four
+  modifiers is listed twice,
+  `Shift-Ctrl-Alt-Super-X` (generic `Ctrl` matches either side) for GUI apps and
+  `Shift-LC-RC-Alt-X` for terminals. Toshy's Preferences app does not list
+  custom keys; they live only in `toshy_config.py`. The two-form match is
+  worked out from the config, not yet confirmed by pressing the keys.
+
 - **Button order lives in the user's `kwinrc`.** `~/.config/kwinrc`
   `[org.kde.kdecoration2]` `ButtonsOnLeft`/`ButtonsOnRight` beat kdedefaults,
   so a global theme can't change them once set. Write them with
@@ -174,8 +191,9 @@ Dracula PRO; its license forbids adapting it.
 | `tools/lighten.py FG BG TARGET` | Lightens a color, same hue, to a contrast ratio |
 | `tools/measure_buttons.py SHOT X Y W H` | Size and center color of each button in a screenshot |
 | `tools/list-corner.js` | KWin script: lists windows covering the top-left corner |
-| `tweaks/apply.py` | Opt-in extras, run by `install.sh --tweaks` (tiling keys, Klipper Clean text) |
+| `tweaks/apply.py` | Opt-in extras, run by `install.sh --tweaks` (tiling keys, Klipper Clean text, Toshy date and time keys) |
 | `tweaks/clipclean` | Clipboard text cleaner used by the Klipper action; tests in `tweaks/test_clipclean.py` |
+| `tweaks/toshy_keys.py` | Date (Ctrl+Alt+Meta+Shift+D) and Unix time (Ctrl+Alt+Meta+Shift+S) keys in Toshy's config; `--remove`; tests in `tweaks/test_toshy_keys.py` |
 | `tools/screenshot-demo/` | Invisible demo session for README screenshots (steps in its README) |
 
 ## Demo-session findings (screenshots)

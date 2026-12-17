@@ -57,7 +57,7 @@ Install Klassy first if you want the crisp buttons (`paru --sync klassy`), then:
 ```sh
 ./install.sh          # copy the files only
 ./install.sh --apply  # copy, then switch to it
-./install.sh --tweaks # opt-in extras: tiling keys, Klipper Clean text
+./install.sh --tweaks # opt-in extras: tiling keys, Klipper Clean text, date keys
 ./uninstall.sh        # remove the files (switch to another theme first)
 ```
 
@@ -132,8 +132,22 @@ session.
   action restarts plasmashell once, because Klipper only reads its actions at
   startup.
 
+- **Date and time keys (Toshy).** With [Toshy](https://github.com/RedBearAK/toshy)
+  installed, Ctrl+Alt+Meta+Shift+D types today's date and a space
+  (`2026-12-17 `), and Ctrl+Alt+Meta+Shift+S types the Unix time in seconds and
+  a space (`1797503915 `). On a Mac keyboard under Toshy, that is
+  Ctrl+Opt+Cmd+Shift. Both read the clock when you press them. To start a file
+  name with the date in a save or print dialog, press Home, then the key. KDE's
+  own shortcuts can't type text on Wayland, but Toshy can. The script,
+  `tweaks/toshy_keys.py`, writes a marked block into the "user_apps" section of
+  `~/.config/toshy/toshy_config.py`, which Toshy keeps when it upgrades. It
+  backs up the file first, restarts Toshy, and skips this step if Toshy isn't
+  installed. Run it on its own any time; `--remove` takes the keys out. To see
+  or change the keys, use Toshy's tray menu > Open Config Folder and search
+  `toshy_config.py` for `DraculaEJ date and time`.
+
 Tests: `python3 -I tweaks/test_clipclean.py` (the link cases need the rules,
-from `clipclean --update-rules`).
+from `clipclean --update-rules`) and `python3 -I tweaks/test_toshy_keys.py`.
 
 ### Launcher icon
 
