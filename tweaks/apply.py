@@ -17,10 +17,17 @@ clipboard tool. Each step is safe to run again.
 
 Must run inside the Plasma session (it talks to kglobalaccel over D-Bus), and
 restarts plasmashell once when it first adds the Klipper action.
+
+    python3 tweaks/apply.py --remove
+
+takes all three out again: the keys go back to KWin's own actions, the Klipper
+action, clipclean, its rules and its timer are deleted, and the Toshy block is
+removed. It restarts plasmashell if it removed the Klipper action.
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -31,6 +38,9 @@ HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 BIN = HOME / ".local" / "bin"
 UNITS = HOME / ".config" / "systemd" / "user"
+UNIT_FILES = ("clipclean-rules.service", "clipclean-rules.timer")
+# Where clipclean keeps its rules (same rule as RULES_PATH in tweaks/clipclean).
+RULES = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local" / "share") / "clipclean"
 
 # Qt key codes: modifier bits plus the key.
 META, SHIFT, ALT = 0x10000000, 0x02000000, 0x08000000
@@ -45,6 +55,10 @@ KLIPPER_ACTION = {
     "Automatic": "false",
     "Number of commands": "1",
 }
+# Every key Klipper itself saves for an action and for each of its commands.
+ACTION_KEYS = ("Description", "Regexp", "Automatic", "Number of commands")
+COMMAND_KEYS = ("Commandline", "Description", "Enabled", "Icon", "Output")
+
 KLIPPER_COMMAND = {
     # Not %s: clipclean reads the clipboard itself, so the text never lands in
     # the process list (see tweaks/clipclean).
@@ -101,6 +115,19 @@ def bind(component: str, action: str, key: int, may_take_from: Collection[str] =
     print(f"  {action}: set")
 
 
+def unbind(component: str, action: str, key: int, give_back_to: str = "") -> None:
+    """Take key off an action, and give it back to give_back_to if nothing else has it."""
+    keys = keys_of(component, action)
+    if key not in keys:
+        print(f"  {action}: not set")
+    else:
+        set_keys(component, action, [k for k in keys if k != key])
+        print(f"  {action}: removed")
+    if give_back_to and owner_of(key) is None:
+        set_keys(component, give_back_to, [*keys_of(component, give_back_to), key])
+        print(f"  gave the key back to {give_back_to}")
+
+
 def tiling() -> None:
     print("Tiling on Meta+Alt+arrows:")
     for tile, key in TILES:
@@ -116,6 +143,20 @@ def kread(group: str, key: str) -> str:
 
 def kwrite(group: str, key: str, value: str) -> None:
     run("kwriteconfig6", "--file", "plasmashellrc", "--group", group, "--key", key, value)
+
+
+def kdelete(group: str, key: str) -> None:
+    run("kwriteconfig6", "--file", "plasmashellrc", "--group", group, "--key", key, "--delete")
+
+
+def find_klipper_action(count: int) -> int:
+    """Index of the clipclean action, or count if there is none."""
+    return next((i for i in range(count)
+                 if "clipclean" in kread(f"Action_{i}/Command_0", "Commandline")), count)
+
+
+def command_count(index: int) -> int:
+    return int(kread(f"Action_{index}", "Number of commands") or 0)
 
 
 def install_clipclean() -> None:
@@ -136,8 +177,7 @@ def install_clipclean() -> None:
 def klipper_action() -> bool:
     """Add or update the action. Returns True if plasmashell must reload."""
     count = int(kread("General", "Number of Actions") or 0)
-    index = next((i for i in range(count)
-                  if "clipclean" in kread(f"Action_{i}/Command_0", "Commandline")), count)
+    index = find_klipper_action(count)
     group = f"Action_{index}"
     wanted = [(group, KLIPPER_ACTION), (f"{group}/Command_0", KLIPPER_COMMAND)]
     changed = index == count or any(
@@ -154,10 +194,86 @@ def klipper_action() -> bool:
     return True
 
 
-def main() -> int:
+def delete_action(index: int) -> None:
+    for c in range(max(command_count(index), 1)):
+        for k in COMMAND_KEYS:
+            kdelete(f"Action_{index}/Command_{c}", k)
+    for k in ACTION_KEYS:
+        kdelete(f"Action_{index}", k)
+
+
+def copy_action(src: int, dst: int) -> None:
+    """Make action dst a copy of action src (dst is cleared first)."""
+    delete_action(dst)
+    for k in ACTION_KEYS:
+        if value := kread(f"Action_{src}", k):
+            kwrite(f"Action_{dst}", k, value)
+    for c in range(command_count(src)):
+        for k in COMMAND_KEYS:
+            if value := kread(f"Action_{src}/Command_{c}", k):
+                kwrite(f"Action_{dst}/Command_{c}", k, value)
+
+
+def remove_klipper_action() -> bool:
+    """Delete the action. Returns True if plasmashell must reload.
+
+    Klipper numbers its actions from 0 with no gaps, so the last action moves
+    into the freed slot.
+    """
+    count = int(kread("General", "Number of Actions") or 0)
+    index = find_klipper_action(count)
+    if index == count:
+        print("Klipper action: not there")
+        return False
+    last = count - 1
+    if index != last:
+        copy_action(last, index)
+    delete_action(last)
+    kwrite("General", "Number of Actions", str(last))
+    print(f"Klipper action: removed from Action_{index}")
+    return True
+
+
+def remove_clipclean() -> None:
+    timer = UNITS / "clipclean-rules.timer"
+    if timer.exists():
+        run("systemctl", "--user", "disable", "--now", timer.name)
+        print("  clipclean-rules.timer disabled")
+    for unit in UNIT_FILES:
+        (UNITS / unit).unlink(missing_ok=True)
+    run("systemctl", "--user", "daemon-reload")
+    (BIN / "clipclean").unlink(missing_ok=True)
+    (RULES / "data.min.json").unlink(missing_ok=True)
+    if RULES.is_dir() and not any(RULES.iterdir()):
+        RULES.rmdir()
+    print("Removed clipclean, its rules and its timer")
+
+
+def remove_all() -> None:
+    print("Tiling on Meta+Alt+arrows:")
+    for tile, key in TILES:
+        unbind("kwin", f"Window Quick Tile {tile}", META | ALT | KEY[key],
+               give_back_to=f"Switch Window {key}")
+    print("Clean text shortcut (Meta+Shift+V):")
+    unbind("plasmashell", "repeat_action", META | SHIFT | KEY["V"])
+    reload = remove_klipper_action()
+    remove_clipclean()
+    if reload:
+        print("Restarting plasmashell so Klipper drops the action...")
+        run("systemctl", "--user", "restart", "plasma-plasmashell.service")
+    result = subprocess.run([sys.executable, "-I", str(HERE / "toshy_keys.py"), "--remove"],
+                            text=True, capture_output=True, check=False)
+    print((result.stdout + result.stderr).strip())
+    print("Tweaks removed.")
+
+
+def main(argv: list[str]) -> int:
     if not shutil.which("busctl") or not shutil.which("kwriteconfig6"):
         print("Needs busctl and kwriteconfig6 (a KDE Plasma 6 session).", file=sys.stderr)
         return 1
+    if "--remove" in argv:
+        remove_all()
+        return 0
     tiling()
     install_clipclean()
     reload = klipper_action()
@@ -174,4 +290,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

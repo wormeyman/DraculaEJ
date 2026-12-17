@@ -44,7 +44,7 @@ from typing import TypedDict
 
 RULES_URL = "https://raw.githubusercontent.com/ClearURLs/Rules/master/data.min.json"
 RULES_PATH = Path(
-    os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")
+    os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
 ) / "clipclean" / "data.min.json"
 
 KEEP_REFERRAL_MARKETING = True

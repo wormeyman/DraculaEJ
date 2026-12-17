@@ -13,6 +13,12 @@ rm --recursive --force "$HOME/.config/Kvantum/$NAME"
 rm --recursive --force "$HOME/.local/share/icons/$NAME-cursors"
 rm --force "$HOME/.local/share/icons/hicolor/22x22/actions/draculaej-menu-launcher.svg"
 rm --force "$HOME/.local/share/konsole/Dracula.colorscheme" "$HOME/.local/share/konsole/$NAME.profile"
-for size in 16 22 24; do rm --force "$HOME/.local/share/icons/Tela-dracula/$size/panel/toshy_app_icon_rainbow.svg"; done
+# The @3x links install.sh added to Tela-dracula stay: they only fix Tela itself.
+TELA_DIR="$HOME/.local/share/icons/Tela-dracula"
+if [[ -d "$TELA_DIR" ]]; then
+  for size in 16 22 24; do rm --force "$TELA_DIR/$size/panel/toshy_app_icon_rainbow.svg"; done
+  gtk-update-icon-cache --force --quiet "$TELA_DIR" || true
+fi
 
 echo "DraculaEJ removed."
+echo "If you ran ./install.sh --tweaks, also run: python3 $(dirname "$0")/tweaks/apply.py --remove"
