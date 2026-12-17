@@ -104,8 +104,8 @@ Dracula PRO; its license forbids adapting it.
   modifiers is listed twice,
   `Shift-Ctrl-Alt-Super-X` (generic `Ctrl` matches either side) for GUI apps and
   `Shift-LC-RC-Alt-X` for terminals. Toshy's Preferences app does not list
-  custom keys; they live only in `toshy_config.py`. The two-form match is
-  worked out from the config, not yet confirmed by pressing the keys.
+  custom keys; they live only in `toshy_config.py`. Eric pressed both keys on
+  hammond on 2026-12-17, and both worked.
 
 - **Button order lives in the user's `kwinrc`.** `~/.config/kwinrc`
   `[org.kde.kdecoration2]` `ButtonsOnLeft`/`ButtonsOnRight` beat kdedefaults,
