@@ -11,7 +11,7 @@ not made or endorsed by Dracula Theme.
 Use only the free, GPL/MIT-licensed Dracula sources. Do not copy anything from
 Dracula PRO; its license forbids adapting it.
 
-## Current state (2026-10-23)
+## Current state (2026-12-17)
 
 - Every piece is named DraculaEJ: look-and-feel `com.eric.DraculaEJ`, color
   scheme / desktop theme / Kvantum / Aurorae `DraculaEJ`, cursors
@@ -24,6 +24,9 @@ Dracula PRO; its license forbids adapting it.
 - **README screenshots** (`screenshots/`) come from an invisible demo session;
   `tools/screenshot-demo/README.md` has every step and the no-personal-data
   checks.
+- Since 1.0: tray fixes for Tela at 225% (11-03), opt-in `tweaks/` with an
+  `apply.py --remove` undo (12-15, 12-17), the Klassy preset rebuilt for 6.7.4
+  (12-17), and ruff plus Pyrefly strict checks in `pyproject.toml` (12-17).
 - A security review before publishing (2026-10-23) found no vulnerabilities:
   no secrets, no active SVG content, the scripts delete only fixed DraculaEJ
   paths, and all symlinks are relative and stay inside the repo.
@@ -42,7 +45,7 @@ Dracula PRO; its license forbids adapting it.
 | Fallback | Aurorae `DraculaEJ` with buttons redrawn by `tools/make_buttons.py`, `ButtonSize=2` |
 | Folders | Tela-dracula recolored `#44475a` -> `#7e57c2` |
 | Launcher icon | White 3-line hamburger (theme text color), loaded **by name** |
-| Screenshots | Dolphin snapped left + "Mountains" wallpaper (`dracula/wallpaper`, MIT); Konsole with generic fastfetch (`demo@draculaej`); dock on the right |
+| Screenshots | Dolphin snapped left + "Mountains" wallpaper (`dracula/wallpaper`, MIT); Konsole with generic fastfetch (`demo@draculaej`); Punchi Dock Remastered on the right (apps, divider, Downloads and Pictures fan folders, divider) |
 
 ## Changes from upstream, file by file
 
@@ -76,6 +79,18 @@ Dracula PRO; its license forbids adapting it.
   (`icons/Tela-dracula/panel/`) is path `st0` from Toshy's
   `toshy_app_icon_rainbow.svg` (Toshy is GPL-3.0) with `ColorScheme-Text`.
   Apps that send a file path or pixmap (Handy, Bitwarden) can't be recolored.
+- **`folder-github` at large sizes (2026-12-17).** Tela has `folder-github.svg`
+  only in `16/places`; `scalable/places` has just the colored variants
+  (`default-folder-github.svg` and so on). A folder with `Icon=folder-github`
+  (Eric's `~/Projects`) fell back to a bare white GitHub logo in Dolphin.
+  `install.sh` links `scalable/places/folder-github.svg` to
+  `default-folder-github.svg`, which the color patch makes Dracula purple.
+  Dolphin's sidebar draws places at 22 or 24 px (Tela has white `22/places` and
+  `24/places` icons for the standard folders), so the scalable purple folder won
+  there too; `install.sh` links `22` and `24/places/folder-github.svg` to the
+  16 px white logo. Tela's `symbolic/` folder made no difference. A sidebar entry
+  needs the plain name: Eric's bookmark used `purple-folder-github`, which exists
+  only as a color icon (fixed in his `user-places.xbel` on 2026-12-17).
 
 - **Opt-in tweaks (`tweaks/`, added 2026-12-15).** Klipper actions live in
   `~/.config/plasmashellrc` (`[General] Number of Actions`, `[Action_N]`,
@@ -177,7 +192,7 @@ Dracula PRO; its license forbids adapting it.
   `export XDG_CONFIG_DIRS=$(tr '\0' '\n' < /proc/$(pgrep -x plasmashell)/environ | sed -n 's/^XDG_CONFIG_DIRS=//p')`.
 - **Raising a window from a shell** doesn't work on Wayland. A KWin script can
   (`workspace.activeWindow = w`); put focus back afterwards.
-- **Screenshots:** `spectacle -f -b -n -o <file>`. Measure colors with
+- **Screenshots:** `spectacle --fullscreen --background --nonotify --output <file>`. Measure colors with
   `magick <file> -crop WxH+X+Y -format "%c" histogram:info:-`.
 
 ## Tools
@@ -191,15 +206,18 @@ Dracula PRO; its license forbids adapting it.
 | `tools/lighten.py FG BG TARGET` | Lightens a color, same hue, to a contrast ratio |
 | `tools/measure_buttons.py SHOT X Y W H` | Size and center color of each button in a screenshot |
 | `tools/list-corner.js` | KWin script: lists windows covering the top-left corner |
-| `tweaks/apply.py` | Opt-in extras, run by `install.sh --tweaks` (tiling keys, Klipper Clean text, Toshy date and time keys) |
+| `tweaks/apply.py` | Opt-in extras, run by `install.sh --tweaks` (tiling keys, Klipper Clean text, Toshy date and time keys); `--remove` takes them all out; tests in `tweaks/test_apply.py` |
+| `tweaks/clipclean-rules.{service,timer}` | Monthly ClearURLs rules update, installed and enabled by `apply.py` |
 | `tweaks/clipclean` | Clipboard text cleaner used by the Klipper action; tests in `tweaks/test_clipclean.py` |
 | `tweaks/toshy_keys.py` | Date (Ctrl+Alt+Meta+Shift+D) and Unix time (Ctrl+Alt+Meta+Shift+S) keys in Toshy's config; `--remove`; tests in `tweaks/test_toshy_keys.py` |
-| `tools/screenshot-demo/` | Invisible demo session for README screenshots (steps in its README) |
+| `tools/screenshot-demo/` | Invisible demo session for README screenshots (steps in its README); `punchi-dock.js` puts Punchi Dock in it |
+| `pyproject.toml` | Lint and type-check settings for the Python in `tools/` and `tweaks/`. From the repo root, run `uv run ruff check` and `uv run pyrefly check`; the first run puts both tools in a local `.venv`. Both should report no errors |
 
 ## Demo-session findings (screenshots)
 
 - `kwin_wayland --virtual --width 2048 --height 1152 --scale 1.25` renders to
-  an invisible screen; `spectacle -f -b -n` inside it gives 2560x1440 shots.
+  an invisible screen; `spectacle --fullscreen --background --nonotify` inside it
+  gives 2560x1440 shots.
   Run it under `dbus-run-session` with `env --ignore-environment` and a demo HOME.
   Never drop `dbus-run-session`: a nested KWin on the real session bus turns off
   the real desktop's KWin shortcuts when it exits (seen 2026-12-16 from another
@@ -215,9 +233,32 @@ Dracula PRO; its license forbids adapting it.
   `kwin_wayland --virtual` process.
 - fastfetch ignored `$HOME/.config/fastfetch` from the demo HOME and printed the
   real user, LAN IP, hardware and uptime. Always pass `--config` explicitly and
-  check every shot.
+  check every shot. It also reads the real account's desktop settings (even with
+  `XDG_CONFIG_HOME` set): on 2026-12-17 it showed Eric's real WhiteSur cursor, so
+  the demo config has no `cursor` module.
+- **Write the demo's Konsole profile after `install.sh`.** `install.sh` copies the
+  plain `DraculaEJ.profile` over the demo one, and Konsole then started fish in the
+  real working folder (`/home/eric/Projects/DraculaEJ` showed in the shot).
+- **Pass `--no-lockscreen` (found 2026-12-17).** The demo's screen locker asks
+  logind about the session it runs in, which is the real one. When the real
+  screen locked (`loginctl show-session <id> -p LockedHint` = yes), every demo
+  shot showed only the lock screen clock. `Autolock=false` in the demo's
+  `kscreenlockerrc` did not help.
+- **Dolphin lists the real disks** (udisks on the system bus) under Devices,
+  including names like `hammond-data`. Hide the Devices and RemovableDevices
+  groups in the demo's `~/.local/share/user-places.xbel` (`GroupState-...-IsHidden`).
+- **Copy Tela-dracula into the demo, don't link it.** `install.sh` adds the `@3x`
+  links and the Toshy icon to Tela-dracula and rebuilds its icon cache, so a link
+  made it write into the real copy.
+- **No input in the demo.** `dotool` and `ydotool` use uinput, which goes to the
+  real desktop's libinput, never to `kwin_wayland --virtual`. Popups that need a
+  click (an open Punchi Dock folder) can't be shot this way.
+- **Punchi Dock** is pure QML in `~/.local/share/plasma/plasmoids/`, so copying
+  that folder into the demo home is enough. Its items are one JSON string,
+  `dockItemsJson`, in the applet's `[General]` config.
 
 ## Environment it was built on
 
 CachyOS, Plasma 6.8.1 on Wayland, 2560x1440 at 125% scale, Kvantum 1.1.8,
-Klassy 6.7.4. The panel background under DraculaEJ measures `#1E1F29`.
+Klassy 6.7.4. Still checked on Plasma 6.8.4, Kvantum 1.1.9 and Klassy 6.7.4
+(2026-12-17, screenshots retaken). The panel background under DraculaEJ measures `#1E1F29`.

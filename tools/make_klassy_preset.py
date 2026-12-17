@@ -10,11 +10,14 @@ Usage: python3 make_klassy_preset.py EATEN_FRUITS.klpw OUT.klpw
 """
 import json
 import sys
+from pathlib import Path
+
+RGB = tuple[int, int, int]
 
 PRESET_NAME = "DraculaEJ"
 
 # button: (fill, pressed fill, edge, glyph) as RGB
-BUTTONS = {
+BUTTONS: dict[str, tuple[RGB, RGB, RGB, RGB]] = {
     "Close": ((255, 121, 198), (226, 92, 169), (214, 83, 158), (94, 26, 64)),
     "Minimize": ((255, 184, 108), (232, 160, 82), (212, 144, 74), (107, 61, 16)),
     "Maximize": ((80, 250, 123), (62, 224, 106), (47, 196, 88), (17, 85, 42)),
@@ -38,7 +41,7 @@ SETTINGS = {
 }
 
 
-def active_override(fill, pressed, edge, glyph) -> str:
+def active_override(fill: RGB, pressed: RGB, edge: RGB, glyph: RGB) -> str:
     return json.dumps({
         "BackgroundNormal": list(fill),
         "BackgroundHover": list(fill),
@@ -51,10 +54,11 @@ def active_override(fill, pressed, edge, glyph) -> str:
     }, separators=(",", ":"))
 
 
-INACTIVE_FILL, INACTIVE_EDGE = (90, 92, 110), (74, 76, 92)
+INACTIVE_FILL: RGB = (90, 92, 110)
+INACTIVE_EDGE: RGB = (74, 76, 92)
 
 
-def inactive_override(fill, pressed, edge, glyph) -> str:
+def inactive_override(fill: RGB, pressed: RGB, edge: RGB, glyph: RGB) -> str:
     # Unfocused window: plain gray, no symbol until hovered (Klassy otherwise shows the symbols).
     return json.dumps({
         "BackgroundNormal": list(INACTIVE_FILL),
@@ -71,13 +75,13 @@ def inactive_override(fill, pressed, edge, glyph) -> str:
 
 def main() -> None:
     src, out = sys.argv[1], sys.argv[2]
-    lines = open(src, encoding="utf-8").read().splitlines()
+    lines = Path(src).read_text(encoding="utf-8").splitlines()
     wanted = dict(SETTINGS)
     for button, colours in BUTTONS.items():
         wanted[f"ButtonOverrideColorsActive{button}"] = active_override(*colours)
         wanted[f"ButtonOverrideColorsInactive{button}"] = inactive_override(*colours)
-    seen = set()
-    result = []
+    seen: set[str] = set()
+    result: list[str] = []
     for line in lines:
         if line.startswith("[Windeco Preset "):
             result.append(f"[Windeco Preset {PRESET_NAME}]")
@@ -90,8 +94,7 @@ def main() -> None:
             result.append(line)
     missing = [k for k in wanted if k not in seen]
     result.extend(f"{k}={wanted[k]}" for k in missing)
-    with open(out, "w", encoding="utf-8") as f:
-        f.write("\n".join(result) + "\n")
+    Path(out).write_text("\n".join(result) + "\n", encoding="utf-8")
     print(f"wrote {out}; added {len(missing)} keys not in the base preset: {missing}")
 
 

@@ -3,30 +3,53 @@
 The screenshots in `screenshots/` come from a throwaway Plasma session that runs on
 an invisible screen (`kwin_wayland --virtual`). It has its own private D-Bus, its own
 home folder and generic sample files, so nothing personal can show up and the real
-desktop is never touched.
+desktop is never touched. Two things still come from the real computer and need the
+checks in step 4: the list of disks, and fastfetch's system details.
 
-Needs: Plasma 6, Klassy, Tela-dracula installed for your user, fastfetch, spectacle,
-and ImageMagick. `layout.js` builds the top bar and dock. The wallpaper is
+Needs: Plasma 6, Klassy, Tela-dracula installed for your user, Konsole, fastfetch,
+spectacle, and ImageMagick. `layout.js` builds the top bar and dock. The wallpaper is
 "Mountains" from [dracula/wallpaper](https://github.com/dracula/wallpaper) (MIT):
 `second-collection/illustrations/trees-and-mountains/dracula-mnt-bd93f9.png`.
+
+Optional: [Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered)
+(GPL-3.0), installed for your user, for the dock in the current shots. Without it,
+the demo uses Plasma's own icon task manager.
+
+Run every step from the DraculaEJ folder you want to shoot (a worktree is fine):
+`REPO` below points there, so `install.sh`, the Klassy preset and the saved shots all
+come from and go to that checkout.
 
 ## 1. Build the demo home
 
 ```sh
 export DEMO_ROOT=$HOME/.cache/draculaej-demo     # any empty folder
-T=~/Projects/DraculaEJ/tools/screenshot-demo
+REPO=$(git rev-parse --show-toplevel)
+T=$REPO/tools/screenshot-demo
 H=$DEMO_ROOT/home
 mkdir --parents $H/{Desktop,Documents,Downloads,Music,Pictures,Projects,Public,Templates,Videos} $H/.config/fastfetch $H/.local/share/icons $H/.local/share/konsole
 mkdir --parents /run/user/$(id --user)/dej && chmod 700 /run/user/$(id --user)/dej
 cp $T/user-dirs.dirs $H/.config/
 cp $T/fastfetch.jsonc $H/.config/fastfetch/config.jsonc
 sed "s#DEMO_HOME#$H#g" $T/demo-bashrc > $H/.demo-bashrc
-sed "s#DEMO_HOME#$H#g" $T/demo.profile > $H/.local/share/konsole/DraculaEJ.profile
 printf '[Desktop Entry]\nDefaultProfile=DraculaEJ.profile\n\n[MainWindow]\nMenuBar=Disabled\n' > $H/.config/konsolerc
 printf '# Notes\n\nIdeas for the weekend.\n' > $H/Documents/notes.md
 printf 'Milk\nBread\nCoffee\n' > $H/Documents/shopping-list.txt
-cp <the wallpaper png> $H/Pictures/mountains.png
-for t in Tela-dracula Tela-dracula-dark Tela-dracula-light; do ln --symbolic ~/.local/share/icons/$t $H/.local/share/icons/$t; done
+printf '[Desktop Entry]\nIcon=folder-github\n' > $H/Projects/.directory
+printf 'Trip ideas\n' > $H/Downloads/trip-ideas.txt
+printf '# Recipe\n' > $H/Downloads/recipe.md
+curl --fail --location --output $H/Pictures/mountains.png https://raw.githubusercontent.com/dracula/wallpaper/master/second-collection/illustrations/trees-and-mountains/dracula-mnt-bd93f9.png
+cp $H/Pictures/mountains.png $H/Downloads/wallpaper.png
+for t in Tela-dracula Tela-dracula-dark Tela-dracula-light; do cp --archive ~/.local/share/icons/$t $H/.local/share/icons/; done
+```
+
+The Tela folders are copied, not linked (about 80 MB): `install.sh` adds files to
+Tela-dracula, and through a link it would write into your real copy.
+
+For the Punchi Dock, copy the plasmoid in too:
+
+```sh
+mkdir --parents $H/.local/share/plasma/plasmoids
+cp --recursive ~/.local/share/plasma/plasmoids/org.kde.plasma.punchi-dock-remastered $H/.local/share/plasma/plasmoids/
 ```
 
 ## 2. Start the invisible session
@@ -40,64 +63,93 @@ env --ignore-environment HOME=$H USER=$USER LOGNAME=$USER PATH=/usr/local/bin:/u
   XDG_DATA_DIRS=/usr/local/share:/usr/share XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE \
   KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true DEMO_ROOT=$DEMO_ROOT LANG=en_US.UTF-8 \
   dbus-run-session -- kwin_wayland --virtual --width 2048 --height 1152 --scale 1.25 \
-  --xwayland --socket wayland-demo $T/session.sh &
+  --no-lockscreen --xwayland --socket wayland-demo $T/session.sh &
 ```
 
-2048x1152 at 125% gives 2560x1440 screenshots.
+2048x1152 at 125% gives 2560x1440 screenshots. `--no-lockscreen` matters: the demo's
+screen locker follows your real login session, so when your real screen locks, the
+demo locks too and every shot shows only the lock screen clock.
 
 ## 3. Apply DraculaEJ inside it
 
 Do **not** run `install.sh --apply` here: it ends with `systemctl --user restart`,
 which would restart the real Plasma shell. These are the same steps without it.
+Write the demo's Konsole profile after `install.sh`, as below: `install.sh` copies
+the plain `DraculaEJ.profile` over it, and Konsole then starts a normal shell in your
+real working folder instead of the demo shell.
 
 ```sh
 X=$T/in-demo.sh
-$X ~/Projects/DraculaEJ/install.sh
+$X $REPO/install.sh
+sed "s#DEMO_HOME#$H#g" $T/demo.profile > $H/.local/share/konsole/DraculaEJ.profile
 $X kwriteconfig6 --file $H/.config/Kvantum/kvantum.kvconfig --group General --key theme DraculaEJ
-$X plasma-apply-lookandfeel -a com.eric.DraculaEJ
+$X plasma-apply-lookandfeel --apply com.eric.DraculaEJ
 $X kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
 $X kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
-$X klassy-settings --import-preset ~/Projects/DraculaEJ/klassy/DraculaEJ.klpw
+$X klassy-settings --import-preset $REPO/klassy/DraculaEJ.klpw
 $X klassy-settings --load-windeco-preset DraculaEJ
 $X kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.klassy
 $X kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Klassy
 $X qdbus6 org.kde.KWin /KWin reconfigure
 $X qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat $T/layout.js)"
-$X qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat $T/dock-right.js)"
+$X qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(sed "s#DEMO_HOME#$H#g" $T/punchi-dock.js)"
 $X plasma-apply-wallpaperimage $H/Pictures/mountains.png
 $X qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'panels().forEach(function (p) { p.widgets("org.kde.plasma.kickoff").forEach(function (w) { w.currentConfigGroup = ["General"]; w.writeConfig("icon", "draculaej-menu-launcher"); w.reloadConfig(); }); });'
 ```
 
 The layout call may time out with `NoReply`; the panels still appear. The dock
-takes a few seconds to fill in.
+takes a few seconds to fill in. Without the Punchi Dock, run `dock-right.js` (plain
+`cat`, no `sed`) in place of `punchi-dock.js`: it only moves Plasma's own dock to
+the right. `punchi-dock.js` also moves it, then swaps in the Punchi Dock with three
+apps, a divider, fan folders for the demo's Downloads and Pictures, and another
+divider.
 
 ## 4. Take the shots
+
+Dolphin lists your real disks under Devices (names like "data" or your computer's
+name). Start it once so it writes its places file, quit it, and hide those groups:
+
+```sh
+setsid $X dolphin $H </dev/null >/dev/null 2>&1 &
+sleep 5
+pkill --full "^dolphin $H$"   # only the demo's Dolphin
+sed --in-place 's#<GroupState-Devices-IsHidden>false#<GroupState-Devices-IsHidden>true#; s#<GroupState-RemovableDevices-IsHidden>false#<GroupState-RemovableDevices-IsHidden>true#' $H/.local/share/user-places.xbel
+```
+
+Then:
 
 ```sh
 setsid $X dolphin --select $H/Documents </dev/null >/dev/null 2>&1 &
 sleep 5
 $X qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "Window Quick Tile Left"
-$X spectacle -f -b -n -o $DEMO_ROOT/hero.png
+$X spectacle --fullscreen --background --nonotify --output $DEMO_ROOT/hero.png
 
 $X qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "Window Minimize"
 setsid $X konsole </dev/null >/dev/null 2>&1 &
 sleep 4
 id=$($X qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript $T/size-konsole.js size-konsole)
 $X qdbus6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run
-$X spectacle -f -b -n -o $DEMO_ROOT/konsole.png
+$X spectacle --fullscreen --background --nonotify --output $DEMO_ROOT/konsole.png
 ```
 
 **Check every shot for personal data before keeping it.** fastfetch must show
 `demo@draculaej`: if it shows your user name, it skipped the demo config, and it
 will also print your IP address, hardware and uptime. Delete such a shot. That is
 why `demo-bashrc` passes `--config` explicitly (fastfetch did not read
-`$HOME/.config/fastfetch` from the demo home). Keep the launcher closed: it shows
-the account's real name.
+`$HOME/.config/fastfetch` from the demo home). fastfetch also reads your real
+account's desktop settings, not the demo's: it showed the real cursor theme, so
+`fastfetch.jsonc` leaves the cursor line out. The Theme, Icons and Font lines may
+come from your real settings too; keep them only if they match what the demo sets. Keep the launcher closed: it shows
+the account's real name. Dolphin's sidebar must not list any disks.
+
+The demo has no mouse or keyboard, so popups such as an open Punchi Dock folder
+can't be shown. Tools like `dotool` or `ydotool` type into your real desktop, not
+the demo, so don't use them here.
 
 ## 5. Save and clean up
 
 ```sh
-for s in hero konsole; do magick $DEMO_ROOT/$s.png -strip -define png:compression-level=9 ~/Projects/DraculaEJ/screenshots/$s.png; done
+for s in hero konsole; do magick $DEMO_ROOT/$s.png -strip -define png:compression-level=9 $REPO/screenshots/$s.png; done
 pkill --full "^kwin_wayland --virtual --width 2048"    # only the demo session
 rm --recursive --force $DEMO_ROOT /run/user/$(id --user)/dej
 ```

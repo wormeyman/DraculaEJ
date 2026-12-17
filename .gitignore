@@ -12,3 +12,8 @@
 # README screenshots are source.
 !screenshots/*.png
 __pycache__/
+
+# Lint and type-check tools from `uv run` (versions are ranges in pyproject.toml;
+# no lockfile is kept, so each run takes the newest release in range).
+.venv/
+uv.lock

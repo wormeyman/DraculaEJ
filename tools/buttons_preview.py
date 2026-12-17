@@ -4,6 +4,7 @@ Usage: python3 buttons_preview.py OUT_PNG
 """
 import subprocess
 import sys
+from pathlib import Path
 
 # (label, close, minimize, maximize)
 OPTIONS = [
@@ -33,7 +34,7 @@ def main() -> None:
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{BAR_W + 40}" height="{height}">'
            f'<rect width="100%" height="100%" fill="{BG}"/>' + "".join(rows) + "</svg>")
     svg_path = out.rsplit(".", 1)[0] + ".svg"
-    open(svg_path, "w", encoding="utf-8").write(svg)
+    Path(svg_path).write_text(svg, encoding="utf-8")
     subprocess.run(["rsvg-convert", "-z", "2", svg_path, "-o", out], check=True)
     print(out)
 

@@ -121,7 +121,8 @@ def main(argv: list[str]) -> int:
     shutil.copy2(CONFIG, backup)
     CONFIG.write_text(new, encoding="utf-8")
     print(f"Toshy keys: {'removed' if removing else 'written'} (backup {backup.name})")
-    active = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "toshy-config"]).returncode == 0
+    active = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "toshy-config"],
+                            check=False).returncode == 0
     if active:
         subprocess.run(["systemctl", "--user", "restart", "toshy-config"], check=True)
         print("  restarted toshy-config")
