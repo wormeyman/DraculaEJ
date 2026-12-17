@@ -21,7 +21,7 @@ BUTTONS = {
 }
 
 SETTINGS = {
-    "ButtonShape": "ShapeSmallCircle",
+    "ButtonShape": "SmallCircle",
     "ButtonBackgroundColorsActive": "AccentTrafficLights",
     "ShowIconOnHoverActive": "true",
     "ShowIconOnHoverInactive": "true",
@@ -29,9 +29,9 @@ SETTINGS = {
     "ShowCloseIconOnHoverInactive": "true",
     "KwinButtonsOnLeft": "XIA",
     "KwinButtonsOnRight": "",
-    # Circle size follows the icon size. IconMedium measured 25 px at 125% scale; Eric wanted
+    # Circle size follows the icon size. Medium measured 25 px at 125% scale; Eric wanted
     # about the 17-18 px of Aurorae ButtonSize=2.
-    "IconSize": "IconSmall",
+    "IconSize": "Small",
     # Solid title bar (Eaten Fruits uses 50 / 30).
     "TitleBarOpacityActive": "100",
     "TitleBarOpacityInactive": "100",

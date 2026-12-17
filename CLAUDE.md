@@ -38,7 +38,7 @@ Dracula PRO; its license forbids adapting it.
 | Konsole | Official `dracula/konsole` colors as profile `DraculaEJ`, set as default by `--apply`; font left to the user |
 | Buttons | Left, macOS order `XIA` |
 | Button colors | Pink `#ff79c6` / orange `#ffb86c` / green `#50fa7b` |
-| Decoration | **Klassy** with preset `klassy/DraculaEJ.klpw`; `IconSize=IconSmall` = 18 px circles at 125% (IconVerySmall 16 px, IconMedium 25 px); solid title bar; unfocused = plain gray, symbols on hover |
+| Decoration | **Klassy** with preset `klassy/DraculaEJ.klpw`; `IconSize=Small` = 18 px circles at 125% (VerySmall 16 px, Medium 25 px); solid title bar; unfocused = plain gray, symbols on hover |
 | Fallback | Aurorae `DraculaEJ` with buttons redrawn by `tools/make_buttons.py`, `ButtonSize=2` |
 | Folders | Tela-dracula recolored `#44475a` -> `#7e57c2` |
 | Launcher icon | White 3-line hamburger (theme text color), loaded **by name** |
@@ -124,6 +124,19 @@ Dracula PRO; its license forbids adapting it.
   keys `{Icon,Background,Outline}{Normal,Hover,Press}`, values `[R,G,B]` or
   `[opacity%,R,G,B]` (format read from `libbreezecommon/decorationbuttoncolors.cpp`).
   Circle size follows `IconSize`.
+- **Klassy 6.7.4 renamed its setting values (found 2026-12-17).** `ShapeSmallCircle`
+  became `SmallCircle`, `IconSmall` became `Small`, `StyleArk` became `Ark`, and
+  so on (`migratePre674()` in `kdecoration/breezesettingsprovider.cpp`).
+  `--import-preset` refuses a `.klpw` whose `version=` is not the exact running
+  Klassy version, and `--force-import-invalid-version` copies old values
+  verbatim, so rebuild the preset from the new Eaten Fruits on each Klassy
+  release. Pass it an absolute path: a relative one reads "Invalid Klassy Preset
+  file". The upgrade broke the live buttons because KWin keeps the old plugin
+  loaded until the next login, while the new `klassy-settings` had already
+  rewritten `klassyrc` in the new names. The old plugin did not know them and
+  drew large full-height rectangles instead. A logout and login fixes it. Test
+  imports with `XDG_CONFIG_HOME=<scratch> QT_QPA_PLATFORM=offscreen
+  klassy-settings ...` to leave the live config alone.
 - **GTK apps draw their own gray buttons** (client-side title bars): gray
   circles with symbols always shown. Don't mistake them for Klassy's unfocused
   buttons.
@@ -184,4 +197,4 @@ Dracula PRO; its license forbids adapting it.
 ## Environment it was built on
 
 CachyOS, Plasma 6.8.1 on Wayland, 2560x1440 at 125% scale, Kvantum 1.1.8,
-Klassy 6.7.3. The panel background under DraculaEJ measures `#1E1F29`.
+Klassy 6.7.4. The panel background under DraculaEJ measures `#1E1F29`.
