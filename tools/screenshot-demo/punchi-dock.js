@@ -5,8 +5,9 @@
  * plasmoid in the demo home (see README.md) and DEMO_HOME replaced with the demo
  * home folder, which `sed` does on the way in.
  *
- * The dock holds generic apps, a divider, two fan folders (Downloads and
- * Pictures, from the demo home), another divider, then the open apps.
+ * The dock holds generic apps, a divider, the open apps, a divider, two fan
+ * folders (Downloads and Pictures, from the demo home), a divider, then the
+ * recent apps. Same order as the author's own dock.
  */
 
 var HOME = "DEMO_HOME";
@@ -28,10 +29,12 @@ var ITEMS = [
     app("System Settings", "preferences-system", "systemsettings", "systemsettings.desktop", "systemsettings"),
     app("Konsole", "utilities-terminal", "konsole", "org.kde.konsole.desktop", "org.kde.konsole"),
     { type: "separator" },
+    { type: "dynamic-applications", name: "Open applications" },
+    { type: "separator" },
     folder("Downloads", "folder-downloads", HOME + "/Downloads"),
     folder("Pictures", "folder-pictures", HOME + "/Pictures"),
     { type: "separator" },
-    { type: "dynamic-applications", name: "Open applications" },
+    { type: "recent-applications", name: "Recent applications" },
 ];
 
 var ps = panels();

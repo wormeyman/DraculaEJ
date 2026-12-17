@@ -45,7 +45,7 @@ Dracula PRO; its license forbids adapting it.
 | Fallback | Aurorae `DraculaEJ` with buttons redrawn by `tools/make_buttons.py`, `ButtonSize=2` |
 | Folders | Tela-dracula recolored `#44475a` -> `#7e57c2` |
 | Launcher icon | White 3-line hamburger (theme text color), loaded **by name** |
-| Screenshots | Dolphin snapped left + "Mountains" wallpaper (`dracula/wallpaper`, MIT); Konsole with generic fastfetch (`demo@draculaej`); Punchi Dock Remastered on the right (apps, divider, Downloads and Pictures fan folders, divider) |
+| Screenshots | Dolphin snapped left + "Mountains" wallpaper (`dracula/wallpaper`, MIT); Konsole with generic fastfetch (`demo@draculaej`); Punchi Dock Remastered on the right (apps, open apps, Downloads and Pictures fan folders, recent apps, dividers between; `punchi-dock.js` since 2026-12-17, shots not yet retaken) |
 
 ## Changes from upstream, file by file
 
