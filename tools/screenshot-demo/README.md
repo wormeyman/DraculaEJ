@@ -101,8 +101,9 @@ The layout call may time out with `NoReply`; the panels still appear. The dock
 takes a few seconds to fill in. Without the Punchi Dock, run `dock-right.js` (plain
 `cat`, no `sed`) in place of `punchi-dock.js`: it only moves Plasma's own dock to
 the right. `punchi-dock.js` also moves it, then swaps in the Punchi Dock with three
-apps, a divider, fan folders for the demo's Downloads and Pictures, and another
-divider.
+apps, the open apps, fan folders for the demo's Downloads and Pictures, and the
+recent apps, with a divider between each group. The demo home has no app history,
+so the recent apps may show nothing.
 
 ## 4. Take the shots
 
