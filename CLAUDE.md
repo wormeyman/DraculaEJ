@@ -183,6 +183,11 @@ Dracula PRO; its license forbids adapting it.
 - `kwin_wayland --virtual --width 2048 --height 1152 --scale 1.25` renders to
   an invisible screen; `spectacle -f -b -n` inside it gives 2560x1440 shots.
   Run it under `dbus-run-session` with `env --ignore-environment` and a demo HOME.
+  Never drop `dbus-run-session`: a nested KWin on the real session bus turns off
+  the real desktop's KWin shortcuts when it exits (seen 2026-12-16 from another
+  project's script). Check with `busctl --user call org.kde.kglobalaccel
+  /component/kwin org.kde.kglobalaccel.Component isActive`. The no-logout fix
+  is the `fix-kde-shortcuts` script in `tools/screenshot-demo/README.md`.
 - `XDG_RUNTIME_DIR` must be a short path (`/run/user/<uid>/dej`): a long one put
   KIO's worker socket over the 108-character limit ("Can not create a socket
   for launching a KIO worker").
