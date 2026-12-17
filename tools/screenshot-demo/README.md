@@ -101,3 +101,87 @@ for s in hero konsole; do magick $DEMO_ROOT/$s.png -strip -define png:compressio
 pkill --full "^kwin_wayland --virtual --width 2048"    # only the demo session
 rm --recursive --force $DEMO_ROOT /run/user/$(id --user)/dej
 ```
+
+## If the real desktop's shortcuts stop working
+
+Always start the demo with `dbus-run-session`, as in step 2. That gives the demo its
+own private D-Bus. Without it, the demo KWin joins the real desktop's D-Bus. When the
+demo stops, it takes the real KWin's global shortcuts with it: Alt+Tab, Meta+arrows,
+Overview and the rest go dead until you log out. This happened on 2026-12-16 with a
+different project's test script.
+
+To check, run:
+
+```sh
+busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component isActive
+```
+
+`b false` means KDE has turned the KWin shortcuts off. Shortcuts can also die while
+this still says `b true`. On 2026-12-17 they stopped with no demo running, for a
+reason still unknown, and the same fix brought them back.
+
+### The `fix-kde-shortcuts` command
+
+This script fixes it without logging out. It tells KDE's shortcut service that every
+KWin shortcut is present again. The service then listens for those keys again. Your
+saved keys in `~/.config/kglobalshortcutsrc` stay the same. It needs `python-dbus`
+(Arch package name).
+
+Save it as `~/.local/bin/fix-kde-shortcuts` and make it runnable with
+`chmod u+x ~/.local/bin/fix-kde-shortcuts`. Then:
+
+```sh
+fix-kde-shortcuts --dry-run   # lists what it would touch, changes nothing
+fix-kde-shortcuts             # fixes the kwin component
+fix-kde-shortcuts kwin plasmashell   # or name the components to fix
+```
+
+It prints `active=` before and `active now=` after for each component.
+`KDE_Keyboard_Layout_Switcher` normally stays inactive when you have only one
+keyboard layout, so don't worry about that one.
+
+```python
+#!/usr/bin/env python3
+"""Re-mark every KWin global shortcut as present so KDE listens for its keys again.
+
+Use when Alt+Tab and other KWin shortcuts stop working.
+Flag 2 (SetPresent) with empty keys and autoloading on keeps the saved keys,
+so ~/.config/kglobalshortcutsrc is not changed.
+Usage: fix-kde-shortcuts [--dry-run] [component ...]   (default component: kwin)
+"""
+
+import sys
+
+import dbus
+
+SET_PRESENT = 2
+
+args = sys.argv[1:]
+dry = "--dry-run" in args
+components = [a for a in args if a != "--dry-run"] or ["kwin"]
+
+bus = dbus.SessionBus()
+accel = dbus.Interface(
+    bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"), "org.kde.KGlobalAccel"
+)
+
+for comp in components:
+    obj = bus.get_object("org.kde.kglobalaccel", f"/component/{comp}")
+    ci = dbus.Interface(obj, "org.kde.kglobalaccel.Component")
+    props = dbus.Interface(obj, "org.freedesktop.DBus.Properties")
+    friendly = str(props.Get("org.kde.kglobalaccel.Component", "friendlyName"))
+    infos = ci.allShortcutInfos()
+    print(f"{comp} ({friendly}): active={bool(ci.isActive())}, {len(infos)} actions")
+    for info in infos:
+        # KGlobalShortcutInfo: (uniqueName, friendlyName, componentUniqueName,
+        # componentFriendlyName, contextUniqueName, contextFriendlyName, keys, defaultKeys)
+        action_id = [comp, str(info[0]), friendly, str(info[1])]
+        if dry:
+            continue
+        accel.setShortcutKeys(
+            dbus.Array(action_id, signature="s"),
+            dbus.Array([], signature="(ai)"),
+            dbus.UInt32(SET_PRESENT),
+        )
+    print(f"{comp}: active now={bool(ci.isActive())}")
+```
