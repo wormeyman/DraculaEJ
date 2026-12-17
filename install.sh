@@ -52,7 +52,10 @@ cp "$SRC_DIR/konsole/$NAME.profile"                 "$KONSOLE_DIR"
 # - A white tray icon for Toshy in place of its rainbow one.
 # - Tela has folder-github only at 16 px, so a folder set to it (a .directory
 #   file with Icon=folder-github) showed a bare white GitHub logo at larger
-#   sizes. Link it to Tela's own purple GitHub folder.
+#   sizes. Link it to Tela's own purple GitHub folder. Dolphin's sidebar draws
+#   at 22 or 24 px, where that big purple folder would win too, so also link
+#   the 22 and 24 px sizes to the 16 px icon: a plain GitHub logo in the text
+#   color, like the other sidebar icons.
 TELA_DIR="$ICONS_DIR/Tela-dracula"
 if [[ -d "$TELA_DIR" ]]; then
   for size in 16 22 24 32 scalable; do
@@ -62,6 +65,11 @@ if [[ -d "$TELA_DIR" ]]; then
   if [[ ! -e "$GITHUB_FOLDER" && -e "$TELA_DIR/scalable/places/default-folder-github.svg" ]]; then
     ln --symbolic default-folder-github.svg "$GITHUB_FOLDER"
   fi
+  for size in 22 24; do
+    if [[ ! -e "$TELA_DIR/$size/places/folder-github.svg" && -e "$TELA_DIR/16/places/folder-github.svg" ]]; then
+      ln --symbolic ../../16/places/folder-github.svg "$TELA_DIR/$size/places/folder-github.svg"
+    fi
+  done
   for size in 16 22 24; do
     cp "$SRC_DIR/icons/Tela-dracula/panel/"*.svg "$TELA_DIR/$size/panel/"
   done

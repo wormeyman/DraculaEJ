@@ -85,6 +85,12 @@ Dracula PRO; its license forbids adapting it.
   (Eric's `~/Projects`) fell back to a bare white GitHub logo in Dolphin.
   `install.sh` links `scalable/places/folder-github.svg` to
   `default-folder-github.svg`, which the color patch makes Dracula purple.
+  Dolphin's sidebar draws places at 22 or 24 px (Tela has white `22/places` and
+  `24/places` icons for the standard folders), so the scalable purple folder won
+  there too; `install.sh` links `22` and `24/places/folder-github.svg` to the
+  16 px white logo. Tela's `symbolic/` folder made no difference. A sidebar entry
+  needs the plain name: Eric's bookmark used `purple-folder-github`, which exists
+  only as a color icon (fixed in his `user-places.xbel` on 2026-12-17).
 
 - **Opt-in tweaks (`tweaks/`, added 2026-12-15).** Klipper actions live in
   `~/.config/plasmashellrc` (`[General] Number of Actions`, `[Action_N]`,

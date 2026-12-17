@@ -110,7 +110,9 @@ three icon fixes:
 - **A GitHub folder icon.** Tela-dracula has `folder-github` only at 16 px. A
   folder set to it (Dolphin: Properties, then click the icon) showed a bare white
   GitHub logo at larger sizes. `install.sh` links it to Tela's own purple GitHub
-  folder, so the Projects folder in the screenshot looks like the rest.
+  folder, so the Projects folder in the screenshot looks like the rest. It also
+  links the 22 and 24 px sizes to the 16 px logo, so a Projects entry in Dolphin's
+  sidebar stays a plain white icon like the others.
 - **A white Toshy icon.** [Toshy](https://github.com/RedBearAK/toshy)'s tray icon
   is a rainbow tile. `icons/Tela-dracula/panel/toshy_app_icon_rainbow.svg` is
   Toshy's own command symbol without the tile, in the theme's text color.
