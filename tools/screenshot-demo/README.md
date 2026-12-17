@@ -31,7 +31,6 @@ mkdir --parents /run/user/$(id --user)/dej && chmod 700 /run/user/$(id --user)/d
 cp $T/user-dirs.dirs $H/.config/
 cp $T/fastfetch.jsonc $H/.config/fastfetch/config.jsonc
 sed "s#DEMO_HOME#$H#g" $T/demo-bashrc > $H/.demo-bashrc
-sed "s#DEMO_HOME#$H#g" $T/demo.profile > $H/.local/share/konsole/DraculaEJ.profile
 printf '[Desktop Entry]\nDefaultProfile=DraculaEJ.profile\n\n[MainWindow]\nMenuBar=Disabled\n' > $H/.config/konsolerc
 printf '# Notes\n\nIdeas for the weekend.\n' > $H/Documents/notes.md
 printf 'Milk\nBread\nCoffee\n' > $H/Documents/shopping-list.txt
@@ -75,10 +74,14 @@ demo locks too and every shot shows only the lock screen clock.
 
 Do **not** run `install.sh --apply` here: it ends with `systemctl --user restart`,
 which would restart the real Plasma shell. These are the same steps without it.
+Write the demo's Konsole profile after `install.sh`, as below: `install.sh` copies
+the plain `DraculaEJ.profile` over it, and Konsole then starts a normal shell in your
+real working folder instead of the demo shell.
 
 ```sh
 X=$T/in-demo.sh
 $X $REPO/install.sh
+sed "s#DEMO_HOME#$H#g" $T/demo.profile > $H/.local/share/konsole/DraculaEJ.profile
 $X kwriteconfig6 --file $H/.config/Kvantum/kvantum.kvconfig --group General --key theme DraculaEJ
 $X plasma-apply-lookandfeel --apply com.eric.DraculaEJ
 $X kwriteconfig6 --notify --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
@@ -133,7 +136,10 @@ $X spectacle --fullscreen --background --nonotify --output $DEMO_ROOT/konsole.pn
 `demo@draculaej`: if it shows your user name, it skipped the demo config, and it
 will also print your IP address, hardware and uptime. Delete such a shot. That is
 why `demo-bashrc` passes `--config` explicitly (fastfetch did not read
-`$HOME/.config/fastfetch` from the demo home). Keep the launcher closed: it shows
+`$HOME/.config/fastfetch` from the demo home). fastfetch also reads your real
+account's desktop settings, not the demo's: it showed the real cursor theme, so
+`fastfetch.jsonc` leaves the cursor line out. The Theme, Icons and Font lines may
+come from your real settings too; keep them only if they match what the demo sets. Keep the launcher closed: it shows
 the account's real name. Dolphin's sidebar must not list any disks.
 
 The demo has no mouse or keyboard, so popups such as an open Punchi Dock folder

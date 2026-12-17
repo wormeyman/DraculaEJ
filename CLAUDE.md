@@ -227,7 +227,12 @@ Dracula PRO; its license forbids adapting it.
   `kwin_wayland --virtual` process.
 - fastfetch ignored `$HOME/.config/fastfetch` from the demo HOME and printed the
   real user, LAN IP, hardware and uptime. Always pass `--config` explicitly and
-  check every shot.
+  check every shot. It also reads the real account's desktop settings (even with
+  `XDG_CONFIG_HOME` set): on 2026-12-17 it showed Eric's real WhiteSur cursor, so
+  the demo config has no `cursor` module.
+- **Write the demo's Konsole profile after `install.sh`.** `install.sh` copies the
+  plain `DraculaEJ.profile` over the demo one, and Konsole then started fish in the
+  real working folder (`/home/eric/Projects/DraculaEJ` showed in the shot).
 - **Pass `--no-lockscreen` (found 2026-12-17).** The demo's screen locker asks
   logind about the session it runs in, which is the real one. When the real
   screen locked (`loginctl show-session <id> -p LockedHint` = yes), every demo
