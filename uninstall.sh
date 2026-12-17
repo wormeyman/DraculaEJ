@@ -13,7 +13,8 @@ rm --recursive --force "$HOME/.config/Kvantum/$NAME"
 rm --recursive --force "$HOME/.local/share/icons/$NAME-cursors"
 rm --force "$HOME/.local/share/icons/hicolor/22x22/actions/draculaej-menu-launcher.svg"
 rm --force "$HOME/.local/share/konsole/Dracula.colorscheme" "$HOME/.local/share/konsole/$NAME.profile"
-# The @3x links install.sh added to Tela-dracula stay: they only fix Tela itself.
+# The @3x and folder-github links install.sh added to Tela-dracula stay: they
+# only fix Tela itself.
 TELA_DIR="$HOME/.local/share/icons/Tela-dracula"
 if [[ -d "$TELA_DIR" ]]; then
   for size in 16 22 24; do rm --force "$TELA_DIR/$size/panel/toshy_app_icon_rainbow.svg"; done

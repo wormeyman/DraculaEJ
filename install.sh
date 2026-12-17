@@ -50,11 +50,18 @@ cp "$SRC_DIR/konsole/$NAME.profile"                 "$KONSOLE_DIR"
 #   for @3x, finds nothing, and the tray falls back to colored app icons.
 #   Link the @3x folders the same way.
 # - A white tray icon for Toshy in place of its rainbow one.
+# - Tela has folder-github only at 16 px, so a folder set to it (a .directory
+#   file with Icon=folder-github) showed a bare white GitHub logo at larger
+#   sizes. Link it to Tela's own purple GitHub folder.
 TELA_DIR="$ICONS_DIR/Tela-dracula"
 if [[ -d "$TELA_DIR" ]]; then
   for size in 16 22 24 32 scalable; do
     [[ -e "$TELA_DIR/$size@3x" ]] || ln --symbolic "$size" "$TELA_DIR/$size@3x"
   done
+  GITHUB_FOLDER="$TELA_DIR/scalable/places/folder-github.svg"
+  if [[ ! -e "$GITHUB_FOLDER" && -e "$TELA_DIR/scalable/places/default-folder-github.svg" ]]; then
+    ln --symbolic default-folder-github.svg "$GITHUB_FOLDER"
+  fi
   for size in 16 22 24; do
     cp "$SRC_DIR/icons/Tela-dracula/panel/"*.svg "$TELA_DIR/$size/panel/"
   done

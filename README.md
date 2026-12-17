@@ -6,16 +6,19 @@ made to feel more like macOS: stoplight window buttons on the left, purple
 folders, and a matching Konsole.
 
 **This is an unofficial remix.** It is not made or endorsed by Dracula Theme.
-Modified by Eric on 2026-10-23 from `dracula/gtk` commit `71640b9`; the changes
-are listed under "What it changes from stock Dracula" below.
+Modified by Eric from `dracula/gtk` commit `71640b9`, starting 2026-10-23 and last
+changed 2026-12-17; the changes are listed under "What it changes from stock Dracula"
+below.
 
-![Dolphin snapped to the left with purple folders and pink, orange and green window buttons; purple mountain wallpaper on the right](screenshots/hero.png)
+![Dolphin snapped to the left with purple folders and pink, orange and green window buttons; purple mountain wallpaper on the right, with a dock of apps and folders on the right edge](screenshots/hero.png)
 
 ![Konsole in Dracula colors running fastfetch](screenshots/konsole.png)
 
 <sub>Wallpaper: "Mountains" from [dracula/wallpaper](https://github.com/dracula/wallpaper)
-(MIT). Screenshots come from a throwaway demo session; see
-`tools/screenshot-demo/README.md`.</sub>
+(MIT). The dock on the right is
+[Punchi Dock Remastered](https://github.com/PunchiSoft/punchi-dock-remastered), a
+separate Plasma widget that is not part of this theme. Screenshots come from a
+throwaway demo session; see `tools/screenshot-demo/README.md`.</sub>
 
 Every piece is named DraculaEJ (global theme `com.eric.DraculaEJ`), so it can be
 installed next to the real Dracula KDE theme without clashing.
@@ -82,20 +85,21 @@ python3 tools/make_klassy_preset.py klassy/Eaten_Fruits-6.7.4.klpw klassy/Dracul
 ### Purple folders (Tela-dracula)
 
 Tela isn't bundled. Get it at the tested commit, apply the color patch, and run
-its installer:
+its installer. Start in the DraculaEJ folder, so `DRACULAEJ` points at it:
 
 ```sh
+DRACULAEJ=$PWD
 git clone https://github.com/vinceliuice/Tela-icon-theme.git ~/.local/src/Tela-icon-theme
 cd ~/.local/src/Tela-icon-theme
 git checkout a1fffc5bfab716bd022dd228ee96fe3965cdb33d
-patch --input=$HOME/Projects/DraculaEJ/tela/install-ej.patch install.sh
+patch --input=$DRACULAEJ/tela/install-ej.patch install.sh
 ./install.sh dracula
 ```
 
 The patch changes one line: the dracula folder color from `#44475a` to `#7e57c2`.
 
 Run DraculaEJ's `install.sh` after Tela's. When it finds Tela-dracula, it adds
-two tray fixes:
+three icon fixes:
 
 - **Missing `@3x` folders.** Tela's installer links only the `@2x` folders. At
   scales like 225%, KDE looks for `@3x`, finds nothing, and the system tray
@@ -103,6 +107,10 @@ two tray fixes:
   `install.sh` links `16@3x`, `22@3x`, `24@3x`, `32@3x` and `scalable@3x` the
   same way. Restart Plasma (`systemctl --user restart plasma-plasmashell`) to
   see the change.
+- **A GitHub folder icon.** Tela-dracula has `folder-github` only at 16 px. A
+  folder set to it (Dolphin: Properties, then click the icon) showed a bare white
+  GitHub logo at larger sizes. `install.sh` links it to Tela's own purple GitHub
+  folder, so the Projects folder in the screenshot looks like the rest.
 - **A white Toshy icon.** [Toshy](https://github.com/RedBearAK/toshy)'s tray icon
   is a rainbow tile. `icons/Tela-dracula/panel/toshy_app_icon_rainbow.svg` is
   Toshy's own command symbol without the tile, in the theme's text color.
@@ -146,8 +154,17 @@ session.
   or change the keys, use Toshy's tray menu > Open Config Folder and search
   `toshy_config.py` for `DraculaEJ date and time`.
 
+To take all of them out again, run `python3 tweaks/apply.py --remove` inside your
+Plasma session. It gives Meta+Alt+arrows back to KWin's "Switch to Window" actions
+(unless you have put those keys on something else since), takes Meta+Shift+V off
+Klipper, deletes the "Clean text" action, `~/.local/bin/clipclean`, its rules and
+its timer, and removes the Toshy date and time keys. It restarts plasmashell once if
+it removed the Klipper action.
+
 Tests: `python3 -I tweaks/test_clipclean.py` (the link cases need the rules,
-from `clipclean --update-rules`) and `python3 -I tweaks/test_toshy_keys.py`.
+from `clipclean --update-rules`), `python3 -I tweaks/test_toshy_keys.py` and
+`python3 -I tweaks/test_apply.py`. For lint and type checks, run `uv run ruff check`
+and `uv run pyrefly check` from the repo root (settings in `pyproject.toml`).
 
 ### Launcher icon
 
@@ -178,7 +195,8 @@ qdbus6 org.kde.KWin /KWin reconfigure
 ```
 
 If you pointed the launcher at `draculaej-menu-launcher`, set it back too (the
-Plasma default is `start-here-kde`).
+Plasma default is `start-here-kde`). If you ran `--tweaks`, run
+`python3 tweaks/apply.py --remove` first, while the repo is still there.
 
 ## License
 
