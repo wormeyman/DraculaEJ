@@ -99,7 +99,7 @@ patch --input=$DRACULAEJ/tela/install-ej.patch install.sh
 The patch changes one line: the dracula folder color from `#44475a` to `#7e57c2`.
 
 Run DraculaEJ's `install.sh` after Tela's. When it finds Tela-dracula, it adds
-three icon fixes:
+four icon fixes:
 
 - **Missing `@3x` folders.** Tela's installer links only the `@2x` folders. At
   scales like 225%, KDE looks for `@3x`, finds nothing, and the system tray
@@ -116,6 +116,11 @@ three icon fixes:
 - **A white Toshy icon.** [Toshy](https://github.com/RedBearAK/toshy)'s tray icon
   is a rainbow tile. `icons/Tela-dracula/panel/toshy_app_icon_rainbow.svg` is
   Toshy's own command symbol without the tile, in the theme's text color.
+- **A Notion Calendar icon.** Tela has none. KDE then drops the last part of
+  the name and looks for `notion`, so Notion Calendar showed the same plain "N"
+  as Notion itself.
+  `icons/Tela-dracula/apps/notion-calendar.svg` redraws its mark (two stacked
+  sheets with "31") in Tela's style, the same colors as Tela's calendar icons.
 
 ### Opt-in tweaks (`--tweaks`)
 

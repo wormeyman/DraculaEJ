@@ -92,6 +92,17 @@ Dracula PRO; its license forbids adapting it.
   needs the plain name: Eric's bookmark used `purple-folder-github`, which exists
   only as a color icon (fixed in his `user-places.xbel` on 2026-12-17).
 
+- **Notion Calendar icon (2026-12-18).** The `notion-calendar-ej` package
+  installs only `hicolor/256x256/apps/notion-calendar.png` (black and white), and
+  Tela has `notion.svg` but no `notion-calendar`. KDE's lookup drops the last
+  dash part before trying hicolor, so the app got Tela's plain Notion "N"
+  (`kiconfinder6 notion-calendar` shows which file wins). `install.sh` copies
+  `icons/Tela-dracula/apps/notion-calendar.svg` into Tela-dracula's
+  `scalable/apps`, which wins over hicolor. It is four shapes: back sheet
+  `#b3b3b3`, front sheet `#f2f2f2`, a top band at 10% black, and "31" in `#333`
+  as outlines from Noto Sans Bold (made once with fonttools, so no font is
+  needed and the repo's Python stays standard-library only). Edit it by hand.
+
 - **Opt-in tweaks (`tweaks/`, added 2026-12-15).** Klipper actions live in
   `~/.config/plasmashellrc` (`[General] Number of Actions`, `[Action_N]`,
   `[Action_N/Command_0]`; `Output=1` replaces the clipboard entry), not
