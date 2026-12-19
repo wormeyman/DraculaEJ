@@ -18,6 +18,7 @@ rm --force "$HOME/.local/share/konsole/Dracula.colorscheme" "$HOME/.local/share/
 TELA_DIR="$HOME/.local/share/icons/Tela-dracula"
 if [[ -d "$TELA_DIR" ]]; then
   for size in 16 22 24; do rm --force "$TELA_DIR/$size/panel/toshy_app_icon_rainbow.svg"; done
+  rm --force "$TELA_DIR/scalable/apps/notion-calendar.svg"
   gtk-update-icon-cache --force --quiet "$TELA_DIR" || true
 fi
 

@@ -56,6 +56,8 @@ cp "$SRC_DIR/konsole/$NAME.profile"                 "$KONSOLE_DIR"
 #   at 22 or 24 px, where that big purple folder would win too, so also link
 #   the 22 and 24 px sizes to the 16 px icon: a plain GitHub logo in the text
 #   color, like the other sidebar icons.
+# - A flat app icon for Notion Calendar, which Tela lacks: without it KDE falls
+#   back from notion-calendar to notion and shows the plain Notion icon.
 TELA_DIR="$ICONS_DIR/Tela-dracula"
 if [[ -d "$TELA_DIR" ]]; then
   for size in 16 22 24 32 scalable; do
@@ -73,6 +75,7 @@ if [[ -d "$TELA_DIR" ]]; then
   for size in 16 22 24; do
     cp "$SRC_DIR/icons/Tela-dracula/panel/"*.svg "$TELA_DIR/$size/panel/"
   done
+  cp "$SRC_DIR/icons/Tela-dracula/apps/"*.svg "$TELA_DIR/scalable/apps/"
   gtk-update-icon-cache --force --quiet "$TELA_DIR" || true
 fi
 
