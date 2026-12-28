@@ -23,4 +23,7 @@ if [[ -d "$TELA_DIR" ]]; then
 fi
 
 echo "DraculaEJ removed."
+if [[ -d "/usr/share/plymouth/themes/$NAME" ]]; then
+  echo "The boot splash is still installed. To remove it: sudo $(dirname "$0")/plymouth/install.sh --remove bgrt"
+fi
 echo "If you ran ./install.sh --tweaks, also run: python3 $(dirname "$0")/tweaks/apply.py --remove"

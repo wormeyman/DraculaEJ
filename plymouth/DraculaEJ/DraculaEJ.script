@@ -1,0 +1,147 @@
+# DraculaEJ boot splash. Matches the KDE login splash (Splash.qml): the same
+# background, moon and two rings turning in opposite directions.
+
+Window.SetBackgroundTopColor(0.11, 0.106, 0.15);
+Window.SetBackgroundBottomColor(0.11, 0.106, 0.15);
+
+width = Window.GetWidth();
+height = Window.GetHeight();
+center_x = Window.GetX() + width / 2;
+center_y = Window.GetY() + height / 2;
+
+# Splash.qml sizes are in KDE's scaled pixels. 1152 is the scaled height of a
+# 1440p screen at 125%, so the moon stays the same size when login takes over.
+scale = height / 1152;
+
+fun load(file, size_x, size_y) {
+    return Image(file).Scale(Math.Int(size_x * scale), Math.Int(size_y * scale));
+}
+
+fun place(sprite, image, y) {
+    sprite.SetX(Math.Int(center_x - image.GetWidth() / 2));
+    sprite.SetY(Math.Int(y - image.GetHeight() / 2));
+}
+
+background.sprite = Sprite(Image("background.png").Scale(width, height));
+background.sprite.SetPosition(Window.GetX(), Window.GetY(), -10);
+
+moon.image = load("moon.png", 150, 150);
+moon.sprite = Sprite(moon.image);
+place(moon.sprite, moon.image, center_y);
+
+inner.image = load("ring.png", 210, 210);
+inner.sprite = Sprite(inner.image);
+place(inner.sprite, inner.image, center_y);
+
+outer.image = load("ring.png", 250, 250);
+outer.sprite = Sprite(outer.image);
+place(outer.sprite, outer.image, center_y);
+
+# Plymouth redraws 50 times a second. One turn takes 1.2 seconds, as at login.
+angle = 0;
+step = 2 * Math.Pi / 60;
+
+fun refresh() {
+    global.angle += step;
+    if (global.angle > 2 * Math.Pi) global.angle -= 2 * Math.Pi;
+    inner.sprite.SetImage(inner.image.Rotate(angle));
+    outer.sprite.SetImage(outer.image.Rotate(2 * Math.Pi - angle));
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# ---- Text, the passphrase prompt and messages ----
+
+fun text_image(text, size) {
+    image = Image.Text(text, 0.973, 0.973, 0.949, 1, "Sans " + Math.Int(size * scale));
+    # Disk names can be long: shrink a line that would run off the screen.
+    if (image.GetWidth() > width * 0.9)
+        image = image.Scale(width * 0.9, image.GetHeight() * width * 0.9 / image.GetWidth());
+    return image;
+}
+
+prompt_y = center_y + 185 * scale;
+entry_y = center_y + 230 * scale;
+message_y = center_y + 290 * scale;
+
+entry.image = load("entry.png", 360, 44);
+entry.sprite = Sprite(entry.image);
+place(entry.sprite, entry.image, entry_y);
+entry.sprite.SetZ(10);
+entry.sprite.SetOpacity(0);
+
+prompt.sprite = Sprite();
+prompt.sprite.SetZ(10);
+answer.sprite = Sprite();
+answer.sprite.SetZ(11);
+message.sprite = Sprite();
+message.sprite.SetZ(10);
+
+# The box holds 20 dots. A longer passphrase still works; the dots just stop.
+max_dots = 20;
+dot_image = load("dot.png", 10, 10);
+for (i = 0; i < max_dots; i++) {
+    dots[i] = Sprite(dot_image);
+    dots[i].SetY(Math.Int(entry_y - dot_image.GetHeight() / 2));
+    dots[i].SetZ(11);
+    dots[i].SetOpacity(0);
+}
+
+fun show_dots(count) {
+    if (count > max_dots) count = max_dots;
+    gap = 16 * scale;
+    for (i = 0; i < max_dots; i++) {
+        if (i < count) {
+            dots[i].SetX(Math.Int(center_x + (i - (count - 1) / 2) * gap - dot_image.GetWidth() / 2));
+            dots[i].SetOpacity(1);
+        } else {
+            dots[i].SetOpacity(0);
+        }
+    }
+}
+
+fun show_entry(text) {
+    image = text_image(text, 13);
+    prompt.sprite.SetImage(image);
+    place(prompt.sprite, image, prompt_y);
+    prompt.sprite.SetOpacity(1);
+    entry.sprite.SetOpacity(1);
+}
+
+fun display_password(text, count) {
+    if (text == "") text = "Enter your passphrase";
+    answer.sprite.SetOpacity(0);
+    show_entry(text);
+    show_dots(count);
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+
+fun display_question(text, typed) {
+    show_dots(0);
+    show_entry(text);
+    image = text_image(typed, 13);
+    answer.sprite.SetImage(image);
+    place(answer.sprite, image, entry_y);
+    answer.sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayQuestionFunction(display_question);
+
+fun display_normal() {
+    prompt.sprite.SetOpacity(0);
+    entry.sprite.SetOpacity(0);
+    answer.sprite.SetOpacity(0);
+    show_dots(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+fun display_message(text) {
+    image = text_image(text, 11);
+    message.sprite.SetImage(image);
+    place(message.sprite, image, message_y);
+    message.sprite.SetOpacity(1);
+}
+Plymouth.SetDisplayMessageFunction(display_message);
+
+fun hide_message(text) {
+    message.sprite.SetOpacity(0);
+}
+Plymouth.SetHideMessageFunction(hide_message);
