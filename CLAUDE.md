@@ -11,7 +11,7 @@ not made or endorsed by Dracula Theme.
 Use only the free, GPL/MIT-licensed Dracula sources. Do not copy anything from
 Dracula PRO; its license forbids adapting it.
 
-## Current state (2026-12-17)
+## Current state (2026-12-27)
 
 - Every piece is named DraculaEJ: look-and-feel `com.eric.DraculaEJ`, color
   scheme / desktop theme / Kvantum / Aurorae `DraculaEJ`, cursors
@@ -27,6 +27,8 @@ Dracula PRO; its license forbids adapting it.
 - Since 1.0: tray fixes for Tela at 225% (11-03), opt-in `tweaks/` with an
   `apply.py --remove` undo (12-15, 12-17), the Klassy preset rebuilt for 6.7.4
   (12-17), and ruff plus Pyrefly strict checks in `pyproject.toml` (12-17).
+- Boot splash for Plymouth added in `plymouth/` (12-27), with its own root
+  installer. `install.sh` never touches it.
 - A security review before publishing (2026-10-23) found no vulnerabilities:
   no secrets, no active SVG content, the scripts delete only fixed DraculaEJ
   paths, and all symlinks are relative and stay inside the repo.
@@ -133,6 +135,22 @@ Dracula PRO; its license forbids adapting it.
   custom keys; they live only in `toshy_config.py`. Eric pressed both keys on
   hammond on 2026-12-17, and both worked.
 
+- **Boot splash (`plymouth/`, added 2026-12-27).** The official
+  `dracula/plymouth` has no password callback, so an encrypted disk's prompt
+  never shows; that is why this one is written from scratch around `Splash.qml`.
+  Keep `SetDisplayPasswordFunction` working and check it with
+  `tools/plymouth-preview/preview.sh` after every change. The boot image needs
+  a label plugin and a font (the Arch hook adds both): without them plymouthd
+  itself crashes, whatever the theme. `plymouth-set-default-theme
+  --rebuild-initrd` calls `limine-mkinitcpio` or `mkinitcpio`, whichever is there.
+  Preview quirks: plymouthd needs a real pty for `--tty`, Xvfb needs
+  `-extension RANDR` (or GTK sees 1280x1024), and with no window manager the
+  splash window must be given focus by hand. The preview masks `label-pango.so`,
+  because the boot image only has `label-freetype.so`. It also
+  sets `XDG_CACHE_HOME`, because the sandbox can write to the real home: a test
+  that hid `/usr/share/fonts` left a bad entry in `~/.cache/fontconfig`,
+  and an Electron app lost all its text (2026-12-27).
+
 - **Button order lives in the user's `kwinrc`.** `~/.config/kwinrc`
   `[org.kde.kdecoration2]` `ButtonsOnLeft`/`ButtonsOnRight` beat kdedefaults,
   so a global theme can't change them once set. Write them with
@@ -216,6 +234,8 @@ Dracula PRO; its license forbids adapting it.
 | `tools/folder_preview.py ICON_DIR OUT.png` | Folder icons in candidate colors |
 | `tools/lighten.py FG BG TARGET` | Lightens a color, same hue, to a contrast ratio |
 | `tools/measure_buttons.py SHOT X Y W H` | Size and center color of each button in a screenshot |
+| `tools/make_plymouth_images.py OUT_DIR` | Makes the boot splash PNGs from the login splash art (run with `plymouth/DraculaEJ`) |
+| `tools/plymouth-preview/preview.sh OUT_DIR [WxH]` | Pictures of the boot splash in 9 states, no sudo or restart; fails if the passphrase prompt does not return what was typed |
 | `tools/list-corner.js` | KWin script: lists windows covering the top-left corner |
 | `tweaks/apply.py` | Opt-in extras, run by `install.sh --tweaks` (tiling keys, Klipper Clean text, Toshy date and time keys); `--remove` takes them all out; tests in `tweaks/test_apply.py` |
 | `tweaks/clipclean-rules.{service,timer}` | Monthly ClearURLs rules update, installed and enabled by `apply.py` |

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=DraculaEJ
+Description=Boot splash that matches the DraculaEJ login splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/DraculaEJ
+ScriptFile=/usr/share/plymouth/themes/DraculaEJ/DraculaEJ.script

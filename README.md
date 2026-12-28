@@ -7,7 +7,7 @@ folders, and a matching Konsole.
 
 **This is an unofficial remix.** It is not made or endorsed by Dracula Theme.
 Modified by Eric from `dracula/gtk` commit `71640b9`, starting 2026-10-23 and last
-changed 2026-12-17; the changes are listed under "What it changes from stock Dracula"
+changed 2026-12-27; the changes are listed under "What it changes from stock Dracula"
 below.
 
 ![Dolphin snapped to the left with purple folders and pink, orange and green window buttons; purple mountain wallpaper on the right, with a dock of apps and folders on the right edge](screenshots/hero.png)
@@ -34,6 +34,7 @@ installed next to the real Dracula KDE theme without clashing.
 | Konsole | `DraculaEJ` profile with the official Dracula colors |
 | Icons | `Tela-dracula` (installed separately, see below) |
 | Cursors | `DraculaEJ-cursors` |
+| Boot splash (Plymouth, optional) | `DraculaEJ` |
 
 ## What it changes from stock Dracula
 
@@ -121,6 +122,29 @@ four icon fixes:
   as Notion itself.
   `icons/Tela-dracula/apps/notion-calendar.svg` redraws its mark (two stacked
   sheets with "31") in Tela's style, the same colors as Tela's calendar icons.
+
+### Boot splash (Plymouth, optional)
+
+![The boot splash asking for a disk passphrase: a moon with bats inside two thin rings, with a purple-edged box below](screenshots/boot-splash.png)
+
+The boot splash uses the same moon, glow and turning rings as the login splash, so
+starting up looks like one screen. It also shows a box for the passphrase of an
+encrypted disk. `./install.sh` leaves it alone, because it needs root and rebuilds
+the boot image:
+
+```sh
+sudo plymouth/install.sh                 # install it and switch to it
+sudo plymouth/install.sh --remove THEME  # switch to THEME and delete this one
+```
+
+The first command prints the name of the theme you had, ready for `--remove`.
+`plymouth-set-default-theme --list` shows all of them.
+You need Plymouth already working: its hook in your boot image setup, and `splash`
+on the kernel command line.
+
+To see every state without restarting or using sudo, run
+`tools/plymouth-preview/preview.sh OUT_DIR`. It runs the real Plymouth on an
+invisible screen and saves pictures.
 
 ### Opt-in tweaks (`--tweaks`)
 
