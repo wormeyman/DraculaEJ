@@ -133,11 +133,12 @@ encrypted disk. `./install.sh` leaves it alone, because it needs root and rebuil
 the boot image:
 
 ```sh
-sudo plymouth/install.sh                # install it and switch to it
-sudo plymouth/install.sh --remove bgrt  # switch to another theme and delete it
+sudo plymouth/install.sh                 # install it and switch to it
+sudo plymouth/install.sh --remove THEME  # switch to THEME and delete this one
 ```
 
 The first command prints the name of the theme you had, ready for `--remove`.
+`plymouth-set-default-theme --list` shows all of them.
 You need Plymouth already working: its hook in your boot image setup, and `splash`
 on the kernel command line.
 

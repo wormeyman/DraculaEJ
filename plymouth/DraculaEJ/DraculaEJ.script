@@ -108,7 +108,7 @@ fun show_entry(text) {
 }
 
 fun display_password(text, count) {
-    if (text == "") text = "Enter your passphrase";
+    if (!text || text == "") text = "Enter your passphrase";
     answer.sprite.SetOpacity(0);
     show_entry(text);
     show_dots(count);
@@ -138,10 +138,12 @@ fun display_message(text) {
     message.sprite.SetImage(image);
     place(message.sprite, image, message_y);
     message.sprite.SetOpacity(1);
+    message.text = text;
 }
 Plymouth.SetDisplayMessageFunction(display_message);
 
+# A newer message may have replaced the one being hidden: leave that one up.
 fun hide_message(text) {
-    message.sprite.SetOpacity(0);
+    if (text == message.text) message.sprite.SetOpacity(0);
 }
 Plymouth.SetHideMessageFunction(hide_message);

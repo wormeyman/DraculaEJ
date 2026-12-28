@@ -12,7 +12,7 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 if [[ -z "$IN_PREVIEW" ]]; then
   [[ -n "$1" ]] || { echo "usage: preview.sh OUT_DIR [WIDTHxHEIGHT]" >&2; exit 1; }
   mkdir --parents "$1"
-  IN_PREVIEW=1 exec unshare --map-root-user --mount --net --pid --fork --kill-child \
+  IN_PREVIEW=1 exec unshare --map-root-user --mount --mount-proc --net --pid --fork --kill-child \
     "$0" "$(realpath "$1")" "${2:-2560x1440}"
 fi
 
@@ -26,8 +26,12 @@ cp --recursive "$REPO/plymouth/DraculaEJ" "$THEMES"
 mount --types tmpfs tmpfs /etc/plymouth
 printf '[Daemon]\nTheme=DraculaEJ\nShowDelay=0\n' > /etc/plymouth/plymouthd.conf
 
+# The boot image has only the freetype text plugin, so hide the other one.
+mount --bind /dev/null /usr/lib/plymouth/label-pango.so
+
 export DISPLAY=:97
 unset WAYLAND_DISPLAY XAUTHORITY
+mkdir --parents /tmp/.X11-unix
 mount --types tmpfs tmpfs /tmp/.X11-unix
 # Without RANDR off, GTK sees a 1280x1024 monitor whatever the screen size.
 Xvfb "$DISPLAY" -screen 0 "${SIZE}x24" -ac -noreset -extension RANDR -nolock >"$OUT/xvfb.log" 2>&1 </dev/null &
@@ -54,7 +58,7 @@ MESSAGE="Checking the disk, this may take a minute"
 
 sleep 2; shot 1-splash
 sleep 0.3; shot 2-splash-later
-plymouth ask-for-password --prompt="$PROMPT" >"$OUT/typed.txt" &
+timeout 20 plymouth ask-for-password --prompt="$PROMPT" >"$OUT/typed.txt" &
 ASK=$!
 sleep 1; shot 3-prompt-empty
 xdotool type --delay 60 "bats-and-moon"
@@ -62,11 +66,19 @@ sleep 1; shot 4-prompt-typed
 xdotool key --delay 60 BackSpace BackSpace
 sleep 1; shot 5-prompt-backspace
 xdotool key Return
-wait "$ASK"
+wait "$ASK" || { echo "The prompt never returned." >&2; exit 1; }
 sleep 1; shot 6-after-prompt
 plymouth display-message --text="$MESSAGE"
 sleep 1; shot 7-message
 plymouth hide-message --text="$MESSAGE"
 sleep 1; shot 8-message-hidden
+timeout 3 plymouth ask-for-password >/dev/null &
+sleep 1; shot 9-prompt-no-text
 plymouth quit
-echo "Pictures are in $OUT. The prompt returned: $(cat "$OUT/typed.txt")"
+
+TYPED=$(cat "$OUT/typed.txt")
+if [[ "$TYPED" != "bats-and-mo" ]]; then
+  echo "The prompt returned '$TYPED', not 'bats-and-mo'." >&2
+  exit 1
+fi
+echo "Passed. Pictures are in $OUT."
