@@ -3,6 +3,7 @@
 !cursors/**/*.png
 !plasma/**/*.png
 !plasma/**/*.jpg
+!plymouth/**/*.png
 
 # Editor / OS cruft
 *~

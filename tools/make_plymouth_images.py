@@ -9,10 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SPLASH = (
-    Path(__file__).resolve().parent.parent
-    / "plasma/look-and-feel/com.eric.DraculaEJ/contents/splash/images"
-)
+SPLASH = Path(__file__).resolve().parent.parent / "plasma/look-and-feel/com.eric.DraculaEJ/contents/splash/images"
 
 # Drawn large; the theme scales them down to the screen.
 ENTRY = """<svg xmlns="http://www.w3.org/2000/svg" width="720" height="88">
