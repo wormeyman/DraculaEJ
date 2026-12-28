@@ -29,6 +29,10 @@ printf '[Daemon]\nTheme=DraculaEJ\nShowDelay=0\n' > /etc/plymouth/plymouthd.conf
 # The boot image has only the freetype text plugin, so hide the other one.
 mount --bind /dev/null /usr/lib/plymouth/label-pango.so
 
+# The home folder is the real one. Keep the font cache out of it, or a test with
+# missing fonts leaves other apps without text.
+export XDG_CACHE_HOME="$OUT/cache"
+
 export DISPLAY=:97
 unset WAYLAND_DISPLAY XAUTHORITY
 mkdir --parents /tmp/.X11-unix

@@ -146,7 +146,10 @@ Dracula PRO; its license forbids adapting it.
   Preview quirks: plymouthd needs a real pty for `--tty`, Xvfb needs
   `-extension RANDR` (or GTK sees 1280x1024), and with no window manager the
   splash window must be given focus by hand. The preview masks `label-pango.so`,
-  because the boot image only has `label-freetype.so`.
+  because the boot image only has `label-freetype.so`. It also
+  sets `XDG_CACHE_HOME`, because the sandbox can write to the real home: a test
+  that hid `/usr/share/fonts` left a bad entry in `~/.cache/fontconfig`,
+  and an Electron app lost all its text (2026-12-27).
 
 - **Button order lives in the user's `kwinrc`.** `~/.config/kwinrc`
   `[org.kde.kdecoration2]` `ButtonsOnLeft`/`ButtonsOnRight` beat kdedefaults,
